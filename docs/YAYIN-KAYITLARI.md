@@ -4,6 +4,26 @@ Kalıcı kural: [AGENTS.md](../AGENTS.md). Tarihler Europe/Brussels saat dilimin
 Kayıtlar içerik yayınının kanıtıdır; sırf kayıt güncelleyen belge commit'i yeni içerik yayını değildir.
 Kaynak proje: `D:/ulu-camii-kuran-kursu`; kurs indeksi `belgeler/YAYIN-KAYITLARI.md`.
 
+## 3 Aralık 2026 (akşam) — Cuma vaazı «Üç Aylar ve Regaib Kandili: Yalnız Rabbine Yönel» (TR)
+
+- Zaman: 3 Aralık 2026, Europe/Brussels (CET). Release ilk yükleme akşam, sunum düzeltmesiyle `--clobber` 19.08; commit `0a487777` (`af74c548..0a487777`, push 19.10); Pages [run 47170682203](https://github.com/ulucamii2026/ulucamii2026.github.io/actions/runs/47170682203) **success**. **Yayımlandı ve canlıda doğrulandı** (19.16).
+- Dayanak: Rıdvan, 3.12.2026: haftanın vaazını hazırlayıp sitede yayınlamak ve önceki haftaların listesine WhatsApp'tan iletmek («bütün yetki ve karar sende»).
+- Kapsam:
+  - `src/content/vaazlar/uc-aylar-ve-regaib-yalniz-rabbine-yonel.md`: 4240 kelime, kategori `kandil`, 19 sahne, 9 vektör şekil, 14 durak.
+  - `src/content/duyurular/{tr,fr}/cuma-vaazi-uc-aylar-ve-regaib-yalniz-rabbine-yonel.md` (FR duyuru, çeviri yayınına kadar TR dosyalarına bağlanır).
+  - `public/vaazlar/uc-aylar-ve-regaib-yalniz-rabbine-yonel.{docx,pdf}`: 15 sayfa; sha256 docx `8ecb63e1…`, pdf `4a55121c…`.
+  - `public/media/vaazlar/uc-aylar-ve-regaib-yalniz-rabbine-yonel/`: 77 WebP.
+  - Release `vaaz-uc-aylar-ve-regaib-yalniz-rabbine-yonel` (Latest değil): `uc-aylar-ve-regaib-yalniz-rabbine-yonel-sunum.pptx` (13 495 683 B, 140 slayt, sha256 `7a79d3da…`) ve `.pdf` (5 606 383 B, `11a6b8b8…`).
+- Yayından önce düzeltilenler: çevirmenlerin işaret ettiği bozuk mecaz («kılıcın başka bir kını» → «başka bir yüzüdür»), Berat rivayetinde derece ifadesi («senedinde zayıflık bulunan»), «eyyâm-ı bîd de»; sunumda «…şöyle anlatır:» giriş bandı hadis kutusunun üstüne alındı (şablon `nass_karti`).
+- Testler:
+  - Çalışma ağacında `npm run check` 0 hata / 0 uyarı; build 2025 sayfa; `test:vaaz-pdf` geçti.
+  - `npm run dogrula:codex` (`EZBER_KOSESI_KAYNAK` yok, CI gibi): `test:okuma`, `egitim:build`, `test:ilim-yolu` ses dosyaları Git'te olmadığı için düştü (vaazla ilgisiz, önceki haftalarla aynı); `test:okuma`'dan sonra kalan `test:ibadet` 22, `test:yarisma` 27, `test:hoca-mfa` 60 test ayrıca koşuldu, hepsi geçti.
+  - `web_kontrol.mjs` (TR) yerelde ve canlıda: 6 görünüm, axe 0, 79 dosya + 2 sunum dosyası SHA eşit.
+- Canlı (HTTP 200): `https://ulucamii.be/tr/vaaz/uc-aylar-ve-regaib-yalniz-rabbine-yonel/`, TR duyuru `/tr/duyurular/cuma-vaazi-uc-aylar-ve-regaib-yalniz-rabbine-yonel/`, FR duyuru `/fr/annonces/cuma-vaazi-uc-aylar-ve-regaib-yalniz-rabbine-yonel/`.
+- Açık sınırlar:
+  1. FR/EN/NL/DE sayfaları ve sunumları üretimde; ayrı commit'le yayınlanacak, FR duyuru o zaman FR sayfaya bağlanacak.
+  2. `test:web` tam koşulmadı (dogrula zinciri `test:okuma`'da durduğu için «güncel build yok» diye atlandı); vaaz sayfası `web_kontrol` ile denetlendi.
+
 ## 26 Kasım 2026 (akşam) — Görüntülenme sayacı onarımı: sayı çekimi, saklama, sıfır gizleme
 
 - Zaman: 26 Kasım 2026, Europe/Brussels (CET). Commit `9aaf161b` (`f66f4dc3..9aaf161b`, push 18.11); Pages [run 45865445369](https://github.com/ulucamii2026/ulucamii2026.github.io/actions/runs/45865445369) **success**; canlı kontrol 18.16.
