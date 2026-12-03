@@ -28,4 +28,6 @@ taslak: false
 
 **İndir:** [Word](/vaazlar/uc-aylar-ve-regaib-yalniz-rabbine-yonel.docx) · [PDF](/vaazlar/uc-aylar-ve-regaib-yalniz-rabbine-yonel.pdf) · [Sunum (PowerPoint)](https://github.com/ulucamii2026/ulucamii2026.github.io/releases/download/vaaz-uc-aylar-ve-regaib-yalniz-rabbine-yonel/uc-aylar-ve-regaib-yalniz-rabbine-yonel-sunum.pptx) · [Sunum (PDF)](https://github.com/ulucamii2026/ulucamii2026.github.io/releases/download/vaaz-uc-aylar-ve-regaib-yalniz-rabbine-yonel/uc-aylar-ve-regaib-yalniz-rabbine-yonel-sunum.pdf)
 
+**Diğer dillerde:** [Français](/fr/vaaz/uc-aylar-ve-regaib-yalniz-rabbine-yonel/) · [English](/en/vaaz/uc-aylar-ve-regaib-yalniz-rabbine-yonel/) · [Nederlands](/nl/vaaz/uc-aylar-ve-regaib-yalniz-rabbine-yonel/) · [Deutsch](/de/vaaz/uc-aylar-ve-regaib-yalniz-rabbine-yonel/)
+
 Bütün vaazlarımız: [Vaazlar](/tr/vaazlar/)

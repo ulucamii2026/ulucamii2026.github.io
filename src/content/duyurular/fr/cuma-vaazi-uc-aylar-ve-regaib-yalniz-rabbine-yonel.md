@@ -24,8 +24,15 @@ Le texte intégral de notre prédication du vendredi 4 décembre 2026 est en lig
 
 **En annexe, le calendrier des trois mois bénis et 40 gestes pour la préparation à Ramadan :** cinq domaines, quarante gestes, une ligne par semaine ; à la mosquée, à la maison, en famille. [Voir la liste →](/fr/vaaz/uc-aylar-ve-regaib-yalniz-rabbine-yonel/#gurbette-40-adim)
 
-**[Lire la prédication →](/fr/vaaz/uc-aylar-ve-regaib-yalniz-rabbine-yonel/)**
+**[Lire la prédication en français →](/fr/vaaz/uc-aylar-ve-regaib-yalniz-rabbine-yonel/)**
 
-**Télécharger :** [Word](/vaazlar/uc-aylar-ve-regaib-yalniz-rabbine-yonel.docx) · [PDF](/vaazlar/uc-aylar-ve-regaib-yalniz-rabbine-yonel.pdf) · [Diaporama (PowerPoint)](https://github.com/ulucamii2026/ulucamii2026.github.io/releases/download/vaaz-uc-aylar-ve-regaib-yalniz-rabbine-yonel/uc-aylar-ve-regaib-yalniz-rabbine-yonel-sunum.pptx) · [Diaporama (PDF)](https://github.com/ulucamii2026/ulucamii2026.github.io/releases/download/vaaz-uc-aylar-ve-regaib-yalniz-rabbine-yonel/uc-aylar-ve-regaib-yalniz-rabbine-yonel-sunum.pdf)
+**Télécharger :** [Word](/vaazlar/fr/les-trois-mois-benis-et-la-nuit-de-regaib.docx) · [PDF](/vaazlar/fr/les-trois-mois-benis-et-la-nuit-de-regaib.pdf) · [Diaporama (PowerPoint)](https://github.com/ulucamii2026/ulucamii2026.github.io/releases/download/vaaz-uc-aylar-ve-regaib-yalniz-rabbine-yonel/les-trois-mois-benis-et-la-nuit-de-regaib-diaporama.pptx) · [Diaporama (PDF)](https://github.com/ulucamii2026/ulucamii2026.github.io/releases/download/vaaz-uc-aylar-ve-regaib-yalniz-rabbine-yonel/les-trois-mois-benis-et-la-nuit-de-regaib-diaporama.pdf)
+
+**Dans d’autres langues :**
+
+- English: [The Three Blessed Months and the Night of Regaib](/en/vaaz/uc-aylar-ve-regaib-yalniz-rabbine-yonel/)
+- Nederlands: [De drie gezegende maanden en de Regaib-nacht](/nl/vaaz/uc-aylar-ve-regaib-yalniz-rabbine-yonel/)
+- Deutsch: [Die drei gesegneten Monate und die Regaib-Nacht](/de/vaaz/uc-aylar-ve-regaib-yalniz-rabbine-yonel/)
+- Türkçe: [Üç Aylar ve Regaib Kandili](/tr/vaaz/uc-aylar-ve-regaib-yalniz-rabbine-yonel/)
 
 Toutes nos prédications : [Prédications](/fr/sermons/)
