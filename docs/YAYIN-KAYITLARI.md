@@ -4,6 +4,35 @@ Kalıcı kural: [AGENTS.md](../AGENTS.md). Tarihler Europe/Brussels saat dilimin
 Kayıtlar içerik yayınının kanıtıdır; sırf kayıt güncelleyen belge commit'i yeni içerik yayını değildir.
 Kaynak proje: `D:/ulu-camii-kuran-kursu`; kurs indeksi `belgeler/YAYIN-KAYITLARI.md`.
 
+## 3 Aralık 2026 (gece) — Cuma vaazı «Üç Aylar ve Regaib Kandili: Yalnız Rabbine Yönel»: FR/EN/NL/DE çevirileri (beş dil tamam)
+
+- Zaman: 3 Aralık 2026, Europe/Brussels (CET). TR sunumu düzeltmesiyle `--clobber` 19.25; çeviri sunumları Release'e 21.02; commit `ac7d7aca` (`5669ea98..ac7d7aca`, push 21.05); Pages [run 47192188746](https://github.com/ulucamii2026/ulucamii2026.github.io/actions/runs/47192188746) **success**; canlı kontrol 21.11. **Yayımlandı ve canlıda doğrulandı.**
+- Dayanak: Rıdvan, 3.12.2026 («haftanın vaazını hazırla ve web sitesinde yayınla … bütün yetki ve karar sende»). Türkçe sayfanın kaydı bir alttaki başlıktadır; bu kayıt onu tamamlar.
+- Kapsam:
+  - `src/content/vaaz-cevirileri/{fr,en,nl,de}/uc-aylar-ve-regaib-yalniz-rabbine-yonel.md` (dört çeviri sayfası).
+  - `public/vaazlar/fr/les-trois-mois-benis-et-la-nuit-de-regaib.{docx,pdf}`: sha256 `fe87131d…` / `0a6ea5ee…`.
+  - `public/vaazlar/en/the-three-blessed-months-and-the-night-of-regaib.{docx,pdf}`: `13dcbcc5…` / `0a159b68…`.
+  - `public/vaazlar/nl/de-drie-gezegende-maanden-en-de-regaib-nacht.{docx,pdf}`: `5da71700…` / `61433bae…`.
+  - `public/vaazlar/de/die-drei-gesegneten-monate-und-die-regaib-nacht.{docx,pdf}`: `bc291319…` / `1522bcef…`. Dört nüsha da 15 sayfa, Word yazım denetimi 0.
+  - `src/content/duyurular/{tr,fr}/cuma-vaazi-uc-aylar-ve-regaib-yalniz-rabbine-yonel.md`: diğer dil bağlantıları; FR duyurusu FR sayfasına ve FR dosyalarına bağlandı.
+  - `src/content/vaazlar/uc-aylar-ve-regaib-yalniz-rabbine-yonel.md`: kaynakça satırında «senedinde zayıflık veya tartışma» → «senedinde zayıflık» (çevirmen notu; sunumdaki etiket de aynı düzeltmeyle yenilendi).
+  - Release `vaaz-uc-aylar-ve-regaib-yalniz-rabbine-yonel` (Latest değil), 8 yeni dosya, toplam 10; her sunum 140 slayt:
+    - `uc-aylar-ve-regaib-yalniz-rabbine-yonel-sunum.pptx` yenilendi (13 495 685 B, sha256 `14922148…`) ve `.pdf` (5 606 378 B, `214da0f3…`).
+    - `les-trois-mois-benis-et-la-nuit-de-regaib-diaporama.pptx` (13 555 585 B, `792bd2b5…`) ve `.pdf` (5 045 072 B, `c7536f0c…`).
+    - `the-three-blessed-months-and-the-night-of-regaib-slides.pptx` (13 007 936 B, `e5fce6a6…`) ve `.pdf` (4 955 780 B, `60a457cc…`).
+    - `de-drie-gezegende-maanden-en-de-regaib-nacht-presentatie.pptx` (13 023 750 B, `e722ac61…`) ve `.pdf` (4 821 401 B, `b5936ba9…`).
+    - `die-drei-gesegneten-monate-und-die-regaib-nacht-folien.pptx` (13 044 592 B, `f14cef9f…`) ve `.pdf` (4 808 677 B, `b2b301d7…`).
+- Testler:
+  - Çeviri denetimleri (4 dil, 1602 kayıt): `capa_denetle.py` HATA 0 / UYARI 0; `denetle.py` en/nl/de HATA 0, fr HATA 1 (#802: Fransızcada dolaylı soru olduğu için slayt çapası Word cümlesiyle birebir ve «:» ile bitmiyor; slayt doğru, bilinçli istisna).
+  - Çalışma ağacında `npm run check` 0 hata / 0 uyarı; build 2025 sayfa (rebase öncesi; origin/main o arada değişmedi).
+  - Sunumlar: PowerPoint taşma ve çakışma ölçümü dört dilde 0, yazım 0; slayt görüntüleri gözle denetlendi.
+  - `web_kontrol.mjs` yerelde ve canlıda (`https://ulucamii.be`, tr+fr+en+nl+de): 22 görünüm, axe 0, 87 dosya, 10 sunum dosyası (canlıda SHA eşit), 10 diğer-dil bağlantısı; çıkış 0.
+- Canlı (HTTP 200): `/tr/`, `/fr/`, `/en/`, `/nl/`, `/de/` + `vaaz/uc-aylar-ve-regaib-yalniz-rabbine-yonel/`; TR ve FR duyuru; dört dilin Word/PDF'i; Release'teki 10 sunum dosyası.
+- Yan etki: aynı push `egitim yayını` iş akışını da tetikledi ([run 47192188639](https://github.com/ulucamii2026/ulucamii2026.github.io/actions/runs/47192188639) **success**); eğitim sitesinin içeriğinde bu commit'ten gelen değişiklik yok.
+- Açık sınırlar:
+  1. `npm run dogrula:codex` bu commit için koşulmadı (içerik ve ikili dosya eklendi); check, build ve web_kontrol yapıldı.
+  2. Rebase sonrası yerel build tekrarlanmadı (rebase boş geçti); CI derlemesi ve canlı kontrol başarılı.
+
 ## 3 Aralık 2026 (akşam) — Cuma vaazı «Üç Aylar ve Regaib Kandili: Yalnız Rabbine Yönel» (TR)
 
 - Zaman: 3 Aralık 2026, Europe/Brussels (CET). Release ilk yükleme akşam, sunum düzeltmesiyle `--clobber` 19.08; commit `0a487777` (`af74c548..0a487777`, push 19.10); Pages [run 47170682203](https://github.com/ulucamii2026/ulucamii2026.github.io/actions/runs/47170682203) **success**. **Yayımlandı ve canlıda doğrulandı** (19.16).
