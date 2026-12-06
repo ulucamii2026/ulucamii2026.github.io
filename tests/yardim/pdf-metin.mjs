@@ -22,16 +22,30 @@
 // dosya adının içinde kalıp «I/O Error: Couldn't open file» veriyordu. argv doğrudan
 // verilince boşluklu yol da kendiliğinden doğru geçer.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { rmSync, writeFileSync } from 'node:fs';
+import { readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/** WinGet paketinin içindeki `poppler-<sürüm>` klasörleri, en yeni sürüm önce. WinGet güncellemesi klasör adını
+ *  değiştirir (25.07.0 → 26.09.0); sabit sürümlü yol güncellemeden sonra Poppler'ı bulamıyordu. */
+function wingetPoppler() {
+  if (!process.env.LOCALAPPDATA) return [];
+  const paket = `${process.env.LOCALAPPDATA}\\Microsoft\\WinGet\\Packages\\oschwartz10612.Poppler_Microsoft.Winget.Source_8wekyb3d8bbwe`;
+  let adlar = [];
+  try { adlar = readdirSync(paket).filter((ad) => /^poppler-\d/.test(ad)); } catch { return []; }
+  const surum = (ad) => ad.slice('poppler-'.length).split('.').map((s) => parseInt(s, 10) || 0);
+  adlar.sort((a, b) => {
+    const x = surum(a), y = surum(b);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (y[i] || 0) - (x[i] || 0);
+    return 0;
+  });
+  return adlar.map((ad) => `${paket}\\${ad}\\Library\\bin`);
+}
+
 /** PATH dışındaki bilinen Poppler kurulum klasörleri (WinGet, Chocolatey, elle kurulum). */
 const BILINEN_DIZINLER = [
-  process.env.LOCALAPPDATA
-    ? `${process.env.LOCALAPPDATA}\\Microsoft\\WinGet\\Packages\\oschwartz10612.Poppler_Microsoft.Winget.Source_8wekyb3d8bbwe\\poppler-25.07.0\\Library\\bin`
-    : '',
+  ...wingetPoppler(),
   'C:\\Program Files\\poppler\\Library\\bin',
   'C:\\ProgramData\\chocolatey\\bin',
 ].filter(Boolean);
