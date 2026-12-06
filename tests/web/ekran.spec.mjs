@@ -2592,6 +2592,20 @@ test.describe('dokunmatik bilgi menüsü', () => {
       expect(await sayfa2.locator('.bilgi-dugme').count(), `maxTouchPoints=${n} coarse=${k}`).toBe(0);
       await sayfa2.close();
     }
+    // giriş kioskü (?ekran=giris): WebView 105 maxTouchPoints 2 ama any-pointer: coarse yanlış bildirir → düğme yine çıkar;
+    // dokunmatiksiz (maxTouchPoints 0) bir «giris» ekranında çıkmaz
+    for (const [n, beklenen] of [[2, 1], [0, 0]]) {
+      const sayfa3 = await page.context().newPage();
+      await sayfa3.addInitScript(([nn]) => {
+        Object.defineProperty(navigator, 'maxTouchPoints', { get: () => nn });
+        const mm = window.matchMedia.bind(window);
+        window.matchMedia = (q) => (/any-pointer:\s*coarse/.test(q) ? { matches: false, media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return false; } } : mm(q));
+      }, [n]);
+      await sayfa3.goto('/ekran/?ekran=giris');
+      await expect(sayfa3.locator('[data-alan="cami-tr"]')).toHaveText(/Ulu Camii/);
+      expect(await sayfa3.locator('.bilgi-dugme').count(), `giris maxTouchPoints=${n}`).toBe(beklenen);
+      await sayfa3.close();
+    }
   });
 
   test('ana sayfa: yedi büyük kutu (TR üstte, FR altta), Kapat var, Geri yok; ölçüler', async ({ page }) => {

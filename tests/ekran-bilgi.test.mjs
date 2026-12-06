@@ -63,6 +63,11 @@ test('düğme yalnız dokunmatik kioskta: dokunma ≥ 2 ve kaba işaretçi ya da
   assert.equal(g({ dokunmaParametresi: true }), true, 'dokunma=1 (testler)');
   assert.equal(g({ dokunmaParametresi: true, kisiselKip: true }), false, 'kip=dokunmatik: menü yok');
   assert.equal(g({ dokunmaNoktasi: 5, kabaIsaretci: true, kisiselKip: true }), false);
+  // giriş kioskü: WebView kaba işaretçi bildirmese de dokunmatik varsa düğme çıkar; dokunmatiksiz «giris» ekranında çıkmaz
+  assert.equal(g({ girisEkrani: true, dokunmaNoktasi: 2, kabaIsaretci: false }), true, 'giriş kioskü (any-pointer: coarse yanlış)');
+  assert.equal(g({ girisEkrani: true, dokunmaNoktasi: 0 }), false, 'giriş ekranı ama dokunmatik yok (TV)');
+  assert.equal(g({ girisEkrani: true, dokunmaNoktasi: 2, kisiselKip: true }), false);
+  assert.equal(g({ girisEkrani: false, dokunmaNoktasi: 2, kabaIsaretci: false }), false, 'başka ekranda kaba işaretçi şartı sürer');
 });
 
 test('boşta kapanma 60 sn', () => assert.equal(BOSTA_KAPANMA_MS, 60_000));

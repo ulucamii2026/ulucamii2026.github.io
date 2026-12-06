@@ -119,6 +119,7 @@ const bilgiMenusu = menuGorunsunMu({
   kabaIsaretci: typeof window.matchMedia === 'function' && window.matchMedia('(any-pointer: coarse)').matches,
   dokunmaParametresi: parametre.get('dokunma') === '1',
   kisiselKip: dokunmatik,
+  girisEkrani: ekranId === 'giris',
 }) ? bilgiMenuKur(ekran, {
   ekranId,
   gunler: () => (veri.vakit ? veri.vakit.gunler : null),
