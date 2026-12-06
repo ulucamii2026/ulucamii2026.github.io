@@ -4,6 +4,12 @@ Kalıcı kural: [AGENTS.md](../AGENTS.md). Tarihler Europe/Brussels saat dilimin
 Kayıtlar içerik yayınının kanıtıdır; sırf kayıt güncelleyen belge commit'i yeni içerik yayını değildir.
 Kaynak proje: `D:/ulu-camii-kuran-kursu`; kurs indeksi `belgeler/YAYIN-KAYITLARI.md`.
 
+## 6 Aralık 2026 (sabah, 07.00) — Cami ekranı: dikey ekranda tam boy afiş, yumuşak geçiş, vakit ilerleme çubuğu, dönen yıldız
+
+- Dayanak: aşağıdaki 6 Aralık sabah kaydıyla aynı talimat (dikey giriş ekranı: tam boy afiş, hareketli geçiş ve süsleme).
+- Kapsam (`aff98af8`): dikey düzende afişli duyuru önce tam boy afiş slaytı (üstte saat ve sıradaki vakit geri sayımı, TR/FR), sonra her zamanki afiş + metin slaytı; süre en az 20 sn; saat güvenilir değilse, ezan katmanı açıksa ya da süre herhangi bir Diyanet vaktinin ±10 dk'sına değiyorsa gösterilmez; afiş yüklenmezse atlanır. Slaytlar 600 ms yumuşak geçişle gelir (hareketi azalt kapatır). Sıradaki vakit satırında önceki vakitten bu yana geçen payı gösteren ince çubuk (Diyanet saatleriyle, hesap yok), son 10 dk'da dikeyde hafif nabız. Dikeyde kırmızı çizginin ortasında yavaş dönen sekiz köşeli yıldız. Yatay TV'lerde yalnız geçiş ve çubuk; afiş ön yüklemesi yalnız dikeyde.
+- Testler: `test:ekran` 0 hata, `denetim:dinigun` temiz, `build` başarılı, Playwright `ekran.spec.mjs` (masaüstü) 143 geçti / 3 atlandı, `check` 0 hata. Kod ayrıca ikinci bir gözden geçirmeden geçti (engel yok; iki küçük düzeltme commit'e katıldı).
+
 ## 6 Aralık 2026 (sabah) — Cami ekranı: metinler 1,5 kat uzun ve karışık sırada, kandil ve dinî gün şeridi, indirme APK'sı 1.3.34 (51)
 
 - Dayanak: Rıdvan, 6 Aralık 2026 gecesi: âyet, hadis, dua ve sözler 1,5 kat uzun kalsın ve bütün liste baştan sona karışık dönsün; giriş için 55" dikey dokunmatik ekran, kandil şeridi, `ulucamii.be/indir` APK'sı güncel tutulsun. `/goal` ile tam yetki («full otonom ilerle»).
