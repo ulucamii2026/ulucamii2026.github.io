@@ -11,6 +11,13 @@ export const SUSLEME_SVG =
   '<path class="yildiz" d="' + YILDIZ_YOLU + '"/>' +
   '</svg>';
 
+/** Dikey ekranda üst bant ile slayt alanı arasındaki kırmızı çizginin ortasında yavaşça dönen sekiz köşeli yıldız
+ *  (ekran.css → .kural-yildiz): süslemedeki yıldızın aynısı, çizgisiz. */
+export const DONEN_YILDIZ_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="90 0 20 20" aria-hidden="true" focusable="false">' +
+  '<path class="yildiz" d="' + YILDIZ_YOLU + '"/>' +
+  '</svg>';
+
 /** Dinî gün şeridinin tek sekiz köşeli yıldızı (ekran.css → .din-yildiz): süslemedeki yıldızın aynısı, çizgisiz. */
 export const YILDIZ_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" class="din-yildiz" viewBox="90 0 20 20" aria-hidden="true" focusable="false">' +

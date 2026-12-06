@@ -52,6 +52,15 @@ test.beforeEach(async ({ context }) => {
         const yanit = await route.fetch();
         const basliklar = yanit.headers();
         delete basliklar.date;
+        // Gerçek duyuru akışındaki afişler testte çıkarılır: dikey ekranda afişli duyuru önce tam boy afiş slaytı olur ve üst
+        // bandı örter (src/lib/ekran/tamGorsel.ts); bu testler başlık, hava gibi öğeleri sınar. Tam boy afiş kendi testlerinde,
+        // kendi akışıyla sınanır (afisliAc). Kendi akışını veren testler bu yönlendirmeden önce eşleşir, etkilenmez.
+        if (u.pathname === '/ekran/akis.json') {
+          const akis = await yanit.json();
+          if (Array.isArray(akis.duyurular)) akis.duyurular = akis.duyurular.map((d) => { const { gorsel, gorselOran, ...geri } = d; return geri; });
+          delete basliklar['content-length'];
+          return await route.fulfill({ response: yanit, headers: basliklar, body: JSON.stringify(akis) });
+        }
         return await route.fulfill({ response: yanit, headers: basliklar });
       } catch (hata) {
         if (!/disposed|has been closed/i.test(String(hata))) throw hata;
@@ -1904,7 +1913,8 @@ test('afişli duyurunun metni sağ sütuna sığmazsa afiş slaytından sonra me
   // DUYURU()'nun FR metni 47 karakter: afiş sütununun 44 sınırını aşar.
   await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: AKIS([DUYURU({ gorsel: '/media/duyurular/test-afis.svg', gorselOran: 0.707 })]) }));
   await page.route('**/ekran/icerik.json', (r) => r.fulfill({ json: ICERIK }));
-  await page.clock.install({ time: an(ornek, '12:00') });
+  // Öğleye 5 dk kala: dikeyde tam boy afiş slaytı çıkmaz (±10 dk kuralı); bu test slayt DİZİSİNİ (afiş, ardından metin) sınar.
+  await page.clock.install({ time: an(ornek, ornek.ogle, -5) });
   await page.goto('/ekran/');
   const kart = page.locator('[data-alan="slayt"] .slayt-duyuru');
   await expect(kart).toHaveAttribute('data-yerlesim', 'afis-sol');
@@ -2193,3 +2203,272 @@ for (const [boyutAdi, boyut, duzen] of [['yatay-1920x1080', { width: 1920, heigh
     });
   });
 }
+
+/* Dikey ekranda tam boy afiş slaytı, geçiş animasyonu, ilerleme çubuğu ve dönen yıldız (src/lib/ekran/tamGorsel.ts,
+   ilerleme.ts; src/ekran/tamgorsel.ts, yildiz.ts). Görüntüler EKRAN_GORSEL_KLASOR doğruysa o klasöre yazılır (depoya girmez). */
+const gorselKaydet = async (page, ad) => {
+  const klasor = process.env.EKRAN_GORSEL_KLASOR;
+  if (klasor) await page.screenshot({ path: resolve(klasor, ad), animations: 'disabled' });
+};
+const AFIS_EKRANI = (ek = {}) => DUYURU({ gorsel: '/media/duyurular/test-afis.svg', gorselOran: 16 / 9, tr: { baslik: 'Kermes', metin: 'Pazar 14.00, cami bahçesi.' }, fr: { baslik: 'Kermesse', metin: 'Dimanche 14 h, cour de la mosquée.' }, ...ek });
+async function afisliAc(page, zaman, { slayt = SABIT_60SN, duyuru = AFIS_EKRANI() } = {}) {
+  await page.route('**/media/duyurular/test-afis.svg', (r) => r.fulfill({ contentType: 'image/svg+xml', body: AFIS_SVG }));
+  await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: AKIS([duyuru], slayt) }));
+  await page.route('**/ekran/icerik.json', (r) => r.fulfill({ json: ICERIK }));
+  await page.clock.install({ time: zaman });
+  await page.goto('/ekran/');
+}
+
+test.describe('dikey ekran: tam boy afiş slaytı', () => {
+  test('afişli duyuru önce tam genişlikte afiş + ince üst çubuk, ardından her zamanki afiş + metin slaytı', async ({ page }) => {
+    await afisliAc(page, an(ornek, ornek.ogle, -60));
+    const ekran = page.locator('#ekran');
+    await expect(ekran).toHaveAttribute('data-duzen', 'dikey');
+    await expect(ekran).toHaveAttribute('data-gorsel', 'tam');
+    const katman = page.locator('.tam-gorsel');
+    await expect(katman).toBeVisible();
+    await expect.poll(() => page.locator('.tam-gorsel img').evaluate((e) => e.complete && e.naturalWidth > 0)).toBe(true);
+    const kutu = await ekranKutusu(page);
+    const img = await page.locator('.tam-gorsel img').boundingBox();
+    expect(Math.abs(img.width - kutu.width), 'afiş ekran genişliğinin tamamı').toBeLessThanOrEqual(1);
+    expect(await page.locator('.tam-gorsel img').evaluate((e) => getComputedStyle(e).objectFit)).toBe('contain');
+    const ust = await page.locator('.tam-ust').boundingBox();
+    expect(ust.height, 'üst çubuk ince').toBeLessThan(kutu.height * 0.08);
+    expect(img.y, 'afiş üst çubuğun altında').toBeGreaterThanOrEqual(ust.y + ust.height - 1);
+    // Üst çubuk: saat + «sıradaki vakit + kalan süre» (TR + FR), vakit tablosundakiyle aynı sözler.
+    await expect(page.locator('[data-alan="tam-saat"]')).toHaveText(/^\d\d:\d\d$/);
+    await expect(page.locator('[data-alan="tam-tr"]')).toHaveText(await page.locator('.geri-sayim b').textContent());
+    await expect(page.locator('[data-alan="tam-fr"]')).toHaveText(await page.locator('.geri-sayim .fr').textContent());
+    await expect(page.locator('[data-alan="tam-tr"]')).toHaveText(/ vaktine /);
+    // Üst bant, slayt alanı ve vakit tablosu bu slaytta görünmez.
+    for (const s of ['.ust', '[data-alan="slayt"]', '[data-alan="vakitler"]']) await expect(page.locator(s)).toBeHidden();
+    await gorselKaydet(page, 'gorsel-dikey-tam-afis.png');
+    // 60 sn sürer (normal süre 60 sn > 20 sn): 59 sn sonra hâlâ afiş, sonra normal birleşik slayt.
+    await page.clock.runFor(59_000);
+    await expect(ekran).toHaveAttribute('data-gorsel', 'tam');
+    await page.clock.runFor(1_500);
+    await expect(ekran).not.toHaveAttribute('data-gorsel', /./);
+    await expect(page.locator('.tam-gorsel')).toBeHidden();
+    const kart = page.locator('.slayt-duyuru');
+    await expect(kart).toHaveAttribute('data-yerlesim', 'afis-sol');
+    await expect(kart.locator('.baslik').first()).toHaveText('Kermes');
+    await expect(page.locator('[data-alan="vakitler"] .vakit')).toHaveCount(6);
+    await expect(page.locator('.ust')).toBeVisible();
+    await gorselKaydet(page, 'gorsel-dikey-afis-metin.png');
+  });
+
+  test('süre en az 20 sn: normal süre 10 sn ise afiş 20 sn kalır', async ({ page }) => {
+    await afisliAc(page, an(ornek, ornek.ogle, -60), { slayt: SABIT_10SN });
+    await expect(page.locator('#ekran')).toHaveAttribute('data-gorsel', 'tam');
+    await page.clock.runFor(19_000);
+    await expect(page.locator('#ekran')).toHaveAttribute('data-gorsel', 'tam');
+    await page.clock.runFor(1_500);
+    await expect(page.locator('#ekran')).not.toHaveAttribute('data-gorsel', /./);
+    await expect(page.locator('.slayt-duyuru')).toBeVisible();
+  });
+
+  test('vakte 5 dk kala tam boy afiş çıkmaz: her zamanki birleşik slayt gösterilir', async ({ page }) => {
+    await afisliAc(page, an(ornek, ornek.ogle, -5));
+    await expect(page.locator('.slayt-duyuru')).toHaveAttribute('data-yerlesim', 'afis-sol');
+    await expect(page.locator('#ekran')).not.toHaveAttribute('data-gorsel', /./);
+    await expect(page.locator('.tam-gorsel')).toHaveCount(0);
+    await expect(page.locator('.ust')).toBeVisible();
+    await gorselKaydet(page, 'gorsel-dikey-vakte-yakin.png');
+  });
+
+  test('vaktin 5 dk sonrasında da çıkmaz; 12 dk sonrasında çıkar', async ({ page }) => {
+    await afisliAc(page, an(ornek, ornek.ogle, 5));
+    await expect(page.locator('.slayt-duyuru')).toBeVisible();
+    await expect(page.locator('.tam-gorsel')).toHaveCount(0);
+    await page.clock.setSystemTime(an(ornek, ornek.ogle, 12));
+    await page.reload();
+    await expect(page.locator('#ekran')).toHaveAttribute('data-gorsel', 'tam');
+  });
+
+  test('afiş yüklenemezse tam boy slayt atlanır, birleşik slayt çizilir', async ({ page }) => {
+    await page.route('**/media/duyurular/olmayan-tam.webp', (r) => r.fulfill({ status: 404, body: '' }));
+    await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: AKIS([AFIS_EKRANI({ gorsel: '/media/duyurular/olmayan-tam.webp' })], SABIT_60SN) }));
+    await page.route('**/ekran/icerik.json', (r) => r.fulfill({ json: ICERIK }));
+    await page.clock.install({ time: an(ornek, ornek.ogle, -60) });
+    await page.goto('/ekran/');
+    await expect(page.locator('.slayt-duyuru')).toBeVisible();
+    await expect(page.locator('#ekran')).not.toHaveAttribute('data-gorsel', /./);
+    await expect(page.locator('.tam-gorsel')).toBeHidden();
+  });
+
+  test('ezan/vakit animasyonu katmanı açıkken (data-ezan) tam boy afiş çıkmaz', async ({ page }) => {
+    await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => document.getElementById('ekran').setAttribute('data-ezan', 'var')); });
+    await afisliAc(page, an(ornek, ornek.ogle, -60));
+    await expect(page.locator('.slayt-duyuru')).toBeVisible();
+    await expect(page.locator('#ekran')).not.toHaveAttribute('data-gorsel', /./);
+  });
+
+  test('yatay düzende değişmez: tek birleşik slayt, tam boy afiş ve dönen yıldız yok', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await afisliAc(page, an(ornek, ornek.ogle, -60));
+    await expect(page.locator('#ekran')).toHaveAttribute('data-duzen', 'yatay');
+    await expect(page.locator('.slayt-duyuru')).toHaveAttribute('data-yerlesim', 'afis-sol');
+    await expect(page.locator('#ekran')).not.toHaveAttribute('data-gorsel', /./);
+    await expect(page.locator('.tam-gorsel')).toHaveCount(0);
+    await expect(page.locator('.kural-yildiz')).toBeHidden();
+    expect(await page.locator('.kural-yildiz svg').evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
+  });
+
+  test('dikey düzen yatay olursa açık tam boy afiş kapanır', async ({ page }) => {
+    await afisliAc(page, an(ornek, ornek.ogle, -60));
+    await expect(page.locator('#ekran')).toHaveAttribute('data-gorsel', 'tam');
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await expect(page.locator('#ekran')).toHaveAttribute('data-duzen', 'yatay');
+    await expect(page.locator('#ekran')).not.toHaveAttribute('data-gorsel', /./);
+    await expect(page.locator('.ust')).toBeVisible();
+  });
+});
+
+test.describe('hareket ve süs', () => {
+  // playwright.config.* hareketi azaltmış başlatır (reducedMotion: 'reduce'); bu blok gerçek animasyonu sınar.
+  test.beforeEach(async ({ page }) => { await page.emulateMedia({ reducedMotion: 'no-preference' }); });
+
+  /* Animasyon duraklatılmış (animation-play-state: paused) ve 0. anında donuk: yeni slayt en uç kaymada (opacity 0,
+     translateY(+1,5u)) kalır; ölçüm geçişin en kötü anını görür, zamanlamaya bağlı değildir. */
+  const gecis = (page) => page.evaluate(() => {
+    const kok = document.querySelector('[data-alan="slayt"]');
+    const kart = kok.firstElementChild;
+    const cs = getComputedStyle(kart);
+    return { ad: cs.animationName, sure: cs.animationDuration, durum: cs.animationPlayState, opaklik: parseFloat(cs.opacity), ty: new DOMMatrixReadOnly(cs.transform).m42, tasma: kok.scrollHeight - kok.clientHeight, icTasma: kart.scrollHeight - kart.clientHeight, olcek: kok.getAttribute('data-olcek'), sigdi: kok.getAttribute('data-sigdi') };
+  });
+
+  for (const [ad, boyut] of [['dikey', { width: 1080, height: 1920 }], ['yatay', { width: 1920, height: 1080 }], ['yatay 961', { width: 961, height: 541 }]]) {
+    test(`slayt geçişi 600 ms (opacity + translateY); geçişin en uç anında da taşma ve ölçek değişmez: ${ad}`, async ({ page }) => {
+      await page.setViewportSize(boyut);
+      await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: AKIS([DUYURU()], SABIT_10SN) }));
+      await page.route('**/ekran/icerik.json', (r) => r.fulfill({ json: ICERIK }));
+      await page.clock.install({ time: an(ornek, ornek.ogle, -60) });
+      await page.goto('/ekran/');
+      await expect(page.locator('.slayt-duyuru')).toBeVisible();
+      await page.addStyleTag({ content: '.slayt { animation-play-state: paused !important; }' });
+      const olcekler = [];
+      for (let i = 0; i < 3; i++) {
+        await page.clock.runFor(10_000); // sıradaki slayt çizilir; animasyonu 0. anında donuk
+        const o = await gecis(page);
+        expect(o.ad).toBe('slayt-gir');
+        expect(o.sure).toBe('0.6s');
+        expect(o.durum).toBe('paused');
+        expect(o.opaklik, 'geçişin başında saydam').toBeLessThan(0.05);
+        expect(o.ty, 'kayma açıkken uygulanır').toBeGreaterThan(5);
+        expect(o.tasma, 'geçişte slayt alanı taşmış sayılmaz').toBeLessThanOrEqual(1);
+        expect(o.icTasma).toBeLessThanOrEqual(1);
+        expect(o.sigdi, 'geçişin en uç anında ölçülen yerleşim sığdı').toBe('evet');
+        olcekler.push(o.olcek);
+      }
+      // Animasyon bitince (kayma sıfır): aynı ölçek, aynı taşmasızlık.
+      await page.addStyleTag({ content: '.slayt { animation: none !important; }' });
+      const son = await gecis(page);
+      expect(son.ty).toBe(0);
+      expect(son.opaklik).toBe(1);
+      expect(son.olcek, 'ölçek geçişin ortasında ve sonrasında aynı').toBe(olcekler[olcekler.length - 1]);
+      expect(son.tasma).toBeLessThanOrEqual(1);
+      expect(son.icTasma).toBeLessThanOrEqual(1);
+    });
+  }
+
+  test('hareketi azalt: geçiş, yıldız dönüşü ve nabız kapanır', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: AKIS([DUYURU()], SABIT_10SN) }));
+    await page.clock.install({ time: an(ornek, ornek.ogle, -5) });
+    await page.goto('/ekran/');
+    await expect(page.locator('.slayt-duyuru')).toBeVisible();
+    expect(await page.locator('.slayt-duyuru').evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
+    expect(await page.locator('.kural-yildiz svg').evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
+    expect(await page.locator('.ilerleme').evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
+  });
+
+  const beklenenOran = (g, onceki, sonraki, t) => {
+    const a = brukselTarih(g.tarih, g[onceki]).getTime();
+    const b = brukselTarih(g.tarih, g[sonraki]).getTime();
+    return (t.getTime() - a) / (b - a);
+  };
+
+  test('ilerleme çubuğu: önceki vakitten sıradakine geçen pay (Diyanet saatleri); son 10 dk dışında nabız yok', async ({ page }) => {
+    const t = an(ornek, ornek.ogle, -60);
+    await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: AKIS([], SABIT_10SN) }));
+    await page.clock.install({ time: t });
+    await page.goto('/ekran/');
+    await expect(page.locator('.vakit.siradaki')).toHaveAttribute('data-vakit', 'ogle');
+    const cubuk = page.locator('.vakit.siradaki .ilerleme');
+    await expect(cubuk).toBeVisible();
+    const oran = (await cubuk.locator('.ilerleme-dolgu').boundingBox()).width / (await cubuk.boundingBox()).width;
+    expect(Math.abs(oran - beklenenOran(ornek, 'gunes', 'ogle', t)), 'çubuk oranı').toBeLessThan(0.01);
+    await expect(cubuk).not.toHaveClass(/son/);
+    expect(await cubuk.evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
+    // Yalnız sıradaki satırda bulunur ve satır boyunu değiştirmez.
+    await expect(page.locator('.ilerleme')).toHaveCount(1);
+    const yukseklik = (await page.locator('.vakit.siradaki').boundingBox()).height;
+    expect(Math.abs(yukseklik - (await page.locator('.vakit:not(.siradaki)').first().boundingBox()).height)).toBeLessThan(1);
+    await gorselKaydet(page, 'gorsel-ilerleme-cubugu.png');
+  });
+
+  test('son 10 dakikada dikey ekranda çubuk 2 sn’lik nabız atar (opacity .6↔1); yatayda atmaz', async ({ page }) => {
+    const t = an(ornek, ornek.ogle, -5);
+    await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: AKIS([], SABIT_10SN) }));
+    await page.clock.install({ time: t });
+    await page.goto('/ekran/');
+    const cubuk = page.locator('.vakit.siradaki .ilerleme');
+    await expect(cubuk).toHaveClass(/son/);
+    const o = await cubuk.evaluate((e) => { const s = getComputedStyle(e); return { ad: s.animationName, sure: s.animationDuration, say: s.animationIterationCount }; });
+    expect(o).toEqual({ ad: 'nabiz', sure: '2s', say: 'infinite' });
+    const oran = (await cubuk.locator('.ilerleme-dolgu').boundingBox()).width / (await cubuk.boundingBox()).width;
+    expect(Math.abs(oran - beklenenOran(ornek, 'gunes', 'ogle', t))).toBeLessThan(0.01);
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await expect(page.locator('#ekran')).toHaveAttribute('data-duzen', 'yatay');
+    await expect(cubuk).toBeVisible();
+    expect(await cubuk.evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
+  });
+
+  test('yatay ekranda ilerleme çubuğu var, ama dönen yıldız ve başka sürekli animasyon yok', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: AKIS([], SABIT_10SN) }));
+    await page.clock.install({ time: an(ornek, ornek.ogle, -60) });
+    await page.goto('/ekran/');
+    await expect(page.locator('.vakit.siradaki .ilerleme')).toBeVisible();
+    await expect(page.locator('.kural-yildiz')).toBeHidden();
+    // Slayt geçişi bitince sayfada çalışan animasyon kalmaz (yalnız geçişin kendisi, 600 ms).
+    await page.waitForTimeout(900);
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);
+  });
+
+  test('dikey ekranda kırmızı çizginin ortasında 60 sn’de bir tur dönen yıldız var; gece teması sönük', async ({ page }) => {
+    await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: AKIS([], SABIT_10SN) }));
+    await page.clock.install({ time: an(ornek, ornek.ogle, -60) });
+    await page.goto('/ekran/');
+    const yildiz = page.locator('.kural-yildiz svg');
+    await expect(yildiz).toBeVisible();
+    expect(await yildiz.evaluate((e) => { const s = getComputedStyle(e); return { ad: s.animationName, sure: s.animationDuration, say: s.animationIterationCount }; })).toEqual({ ad: 'yildiz-don', sure: '60s', say: 'infinite' });
+    const k = await yildiz.boundingBox();
+    const ust = await page.locator('.ust').boundingBox();
+    const u = await page.locator('#ekran').evaluate((e) => parseFloat(getComputedStyle(e).getPropertyValue('--u')));
+    expect(Math.abs(k.x + k.width / 2 - 1080 / 2), 'yatayda ortada').toBeLessThan(1.5);
+    expect(Math.abs(k.y + k.height / 2 - (ust.y + ust.height - 0.35 * u)), 'çizginin ortasında').toBeLessThan(2);
+    expect(await yildiz.evaluate((e) => parseFloat(getComputedStyle(e).opacity))).toBeGreaterThan(0.35);
+    await expect(page.locator('#ekran')).toHaveAttribute('data-tema', 'acik');
+    await gorselKaydet(page, 'gorsel-dikey-yildiz-gunduz.png');
+    // Gece (koyu tema): opaklık ≤ 0.35. Yıldız slayt alanının boyunu değiştirmez.
+    const once = (await page.locator('[data-alan="slayt"]').boundingBox()).height;
+    await page.clock.setSystemTime(an(ornek, ornek.aksam, 40));
+    await page.clock.runFor(61_000);
+    await expect(page.locator('#ekran')).toHaveAttribute('data-tema', 'koyu');
+    await expect.poll(() => yildiz.evaluate((e) => parseFloat(getComputedStyle(e).opacity))).toBeLessThanOrEqual(0.35);
+    expect(Math.abs((await page.locator('[data-alan="slayt"]').boundingBox()).height - once)).toBeLessThan(1);
+    await gorselKaydet(page, 'gorsel-dikey-yildiz-gece.png');
+  });
+
+  test('dinî gün şeridi açıkken yıldız şeridin altındaki çizgide durur', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-12-10T12:00:00+01:00') });
+    await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: KANDIL_AKISI() }));
+    await page.goto('/ekran/');
+    await expect(page.locator('[data-alan="din-serit"]')).toBeVisible();
+    const yildiz = await page.locator('.kural-yildiz svg').boundingBox();
+    const serit = await page.locator('[data-alan="din-serit"]').boundingBox();
+    const u = await page.locator('#ekran').evaluate((e) => parseFloat(getComputedStyle(e).getPropertyValue('--u')));
+    expect(Math.abs(yildiz.y + yildiz.height / 2 - (serit.y + serit.height - 0.35 * u))).toBeLessThan(2);
+  });
+});

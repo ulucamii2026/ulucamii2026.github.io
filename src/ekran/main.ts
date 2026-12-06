@@ -12,7 +12,7 @@ import { alan, yaz } from './gorunum.ts';
 import { METIN, VAKIT_ADLARI } from './metinler.ts';
 import { olcekKur } from './olcek.ts';
 import { dokunmatikKipiOku, dokunmatikKur } from './dokunmatik.ts';
-import { vakitleriCiz } from './vakitler.ts';
+import { geriSayimMetinleri, vakitleriCiz } from './vakitler.ts';
 import { bosCiz, levhaSigdir, slaytCiz } from './slaytlar.ts';
 import { havaAdresi, havaCoz, havaSimgesi, havaTazeMi, SIMGE_YOLLARI, type HavaDurumu } from './hava.ts';
 import { akisTazele, AKIS_ARALIGI_MS, birlesikDuyurular, duyuruAnahtari, sonSunucuSaati, tazele, sonrakiTazelemeMs, type EkranVerisi } from './veri.ts';
@@ -20,6 +20,10 @@ import { kabukKur, type KabukDurumu } from './kabuk.ts';
 import { renderKur } from './render.ts';
 import { diniSerit } from '../lib/ekran/diniSerit.ts';
 import { seritCiz } from './serit.ts';
+import { vakitIlerlemesi } from '../lib/ekran/ilerleme.ts';
+import { tamGorselGoster, tamGorselSuresiSn } from '../lib/ekran/tamGorsel.ts';
+import { tamGorselAc, tamGorselAcikMi, tamGorselKapat, tamUstYaz, YUKLEME_SINIRI_MS } from './tamgorsel.ts';
+import { kuralYildiziKur } from './yildiz.ts';
 
 interface SayfaVerisi {
   cami: { tr: string; fr: string };
@@ -61,8 +65,11 @@ let slaytSaglikli = true;
 let slaytGozlemSonu = performance.now() + 60_000;
 const ekranId = ekranIdOku(parametre.get('ekran'));
 const dokunmatik = dokunmatikKipiOku(parametre.get('kip'));
+/** Dikey TV düzeni (kişisel okuma görünümü dikey sayılmaz: orada tam boy afiş ve dönen yıldız yoktur). */
+const dikeyMi = (): boolean => !dokunmatik && ekran.getAttribute('data-duzen') === 'dikey';
 // Düzen pencere boyutuyla değişebilir (ör. döndürülmüş pencere): vakit bloğu yeniden çizilir, slayt sığdırılır; geri çağrı açılışta çalışmaz (durum henüz kurulmadı).
 const yenidenOlc = (): void => {
+  if (!dikeyMi()) tamGorselKapat(ekran); // düzen yatay olduysa afiş slaytı yarıda biter; sıradaki slayt zamanında gelir
   dakikalik(new Date());
   const slayt = alan('slayt');
   if (slayt && (dokunmatik || typeof ResizeObserver !== 'function')) levhaSigdir(slayt);
@@ -79,6 +86,8 @@ try {
 } catch (hata) {
   console.error(hata);
 }
+
+if (!dokunmatik) kuralYildiziKur(ekran);
 
 /** İlk slayttan önce Arapça yüzler yüklenir (en çok 3 sn): ilk levha yedek yazı tipiyle ölçülüp sonra taşmasın.
  *  Yüklenemese de açılış sürer (levhaSigdir yazı tipi gelince yeniden sığdırır). */
@@ -134,6 +143,9 @@ function seritGuncelle(simdi: Date, gecerli: boolean): void {
 /** Dakikada bir ve her veri tazelemesinden sonra yeniden çizilenler. Sayfa aylarca yeniden yüklenmeden
  *  açık kalır: burada çıkan tek bir istisna (ör. bozuk bir gün kaydı) saati de durdurmasın diye
  *  hiçbir zaman çağırana fırlatılmaz. */
+/** Dikey ekranın tam boy afiş üst çubuğunda yazan geri sayım (vakit tablosundakiyle aynı sözler) ve saat metni. */
+let sonGeriSayim: { tr: string; fr: string } | null = null;
+let saatMetni = '';
 function dakikalik(simdi: Date): void {
   try {
     const gecerli = saatGecerliMi(simdi, sonSunucuSaati());
@@ -147,7 +159,8 @@ function dakikalik(simdi: Date): void {
     const kok = alan('vakitler');
     if (kok && (veri.vakit || ilkTazelemeBitti)) {
       const cumaliydi = kok.classList.contains('cumali');
-      vakitleriCiz(kok, gorunum, sayfa.vakit, gecerli, sayfa.cumaSaati || '', ekran.getAttribute('data-duzen') === 'yatay');
+      const ilerleme = gecerli && veri.vakit ? vakitIlerlemesi(veri.vakit.gunler, simdi) : null;
+      vakitleriCiz(kok, gorunum, sayfa.vakit, gecerli, sayfa.cumaSaati || '', ekran.getAttribute('data-duzen') === 'yatay', ilerleme);
       // Cuma satırı açılıp kapanınca (Perşembe→Cuma gece yarısı ve ertesi gün) vakit alanı 10u uzar/kısalır, slayt
       // alanı tersine değişir: ekrandaki slayt yeni alana hemen yeniden sığdırılır, yoksa altı sonraki slayta dek
       // (≤ 45 sn) kırpılırdı. ResizeObserver yoksa (eski WebView) yedek olarak levhaSigdir burada çağrılır.
@@ -155,6 +168,8 @@ function dakikalik(simdi: Date): void {
       if (slayt && typeof ResizeObserver !== 'function' && kok.classList.contains('cumali') !== cumaliydi) levhaSigdir(slayt);
     }
     seritGuncelle(simdi, gecerli);
+    sonGeriSayim = gecerli ? geriSayimMetinleri(gorunum, sayfa.vakit, sayfa.cumaSaati || '') : null;
+    tamUstYaz(saatMetni, sonGeriSayim);
     ekran.setAttribute('data-tema', temaSec(gorunum ? gorunum.gun : undefined, simdi));
     havaCiz(gecerli);
     dakikaSaglikli = true;
@@ -170,12 +185,16 @@ function saniyelik(): void {
     const simdi = new Date();
     if (saatGecerliMi(simdi, sonSunucuSaati())) {
       const s = brukselSaat(simdi);
-      yaz('saat-sd', iki(s.sa) + ':' + iki(s.dk));
+      saatMetni = iki(s.sa) + ':' + iki(s.dk);
+      yaz('saat-sd', saatMetni);
       yaz('saat-sn', ':' + iki(s.sn));
+      yaz('tam-saat', saatMetni);
       ekran.classList.remove('saat-yok');
     } else {
-      yaz('saat-sd', METIN.saatYok.tr + ' · ' + METIN.saatYok.fr);
+      saatMetni = METIN.saatYok.tr + ' · ' + METIN.saatYok.fr;
+      yaz('saat-sd', saatMetni);
       yaz('saat-sn', '');
+      yaz('tam-saat', saatMetni);
       ekran.classList.add('saat-yok');
     }
     const dakika = Math.floor(simdi.getTime() / 60_000);
@@ -299,6 +318,48 @@ if (dokunmatik) {
   });
   document.addEventListener('visibilitychange', () => { if (slaytBasladi) slaytZamanla(); });
 }
+/* Dikey ekranda afişli duyuru önce tam boy afiş slaytı, ardından her zamanki afiş + metin slaytı olarak gösterilir
+   (karar: src/lib/ekran/tamGorsel.ts; çizim: src/ekran/tamgorsel.ts). Afiş turun kurulmasında ön yüklenir: tam boy
+   slayt afiş yüklenince açılır (en çok 6 sn beklenir), yüklenemeyen afiş atlanır (10 dk sonra yeniden denenir). */
+const GORSEL_YENIDEN_DENEME_MS = 10 * 60_000;
+const gorselDurumu: Record<string, { durum: 'bekliyor' | 'tamam' | 'hata'; an: number }> = Object.create(null);
+function gorselOnYukle(url: string): void {
+  const k = gorselDurumu[url];
+  if (k && (k.durum !== 'hata' || performance.now() - k.an < GORSEL_YENIDEN_DENEME_MS)) return;
+  const kayit = { durum: 'bekliyor' as 'bekliyor' | 'tamam' | 'hata', an: performance.now() };
+  gorselDurumu[url] = kayit;
+  try {
+    const img = new Image();
+    img.onload = () => { kayit.durum = 'tamam'; };
+    img.onerror = () => { kayit.durum = 'hata'; kayit.an = performance.now(); };
+    img.src = url;
+  } catch {
+    kayit.durum = 'hata';
+  }
+}
+/** Tam boy afiş slaytı gösterilen duyurunun anahtarı (kimlik + afiş adresi): sıradaki çağrıda aynı duyurunun metin
+ *  slaytı çizilir, tam boy slayt tekrarlanmaz. Metin slaytı çizilince silinir ki duyuru sonraki turda yine önce afişle çıksın. */
+let tamGorselAnahtari = '';
+/** Afişli duyurunun slaytı için tam boy afiş uygun mu: dikey düzen, yüklenmiş afiş, güvenilir saat, vakit payı. */
+function tamGorselAdayi(aday: Slayt | undefined): string | null {
+  if (!aday || aday.tur !== 'duyuru' || !aday.parca || aday.parca.yerlesim !== 'afis-sol' || !aday.oge.gorsel) return null;
+  const url = aday.oge.gorsel;
+  const anahtar = aday.oge.id + '|' + url;
+  if (anahtar === tamGorselAnahtari) return null;
+  const kayit = gorselDurumu[url];
+  const simdi = new Date();
+  const uygun = tamGorselGoster({
+    dikey: dikeyMi(),
+    gorselHazir: !kayit || kayit.durum !== 'hata', // bilinen hata yoksa dene; yükleme tamgorsel.ts'te beklenir, başarısızsa atlanır
+    saatGecerli: saatGecerliMi(simdi, sonSunucuSaati()),
+    ezanAktif: ekran.getAttribute('data-ezan') === 'var', // ezan/vakit animasyonu katmanı bağlanınca bu öznitelik yazılır
+    simdi: simdi.getTime(),
+    // Süre afiş yüklenince başlar: vakit payı yükleme sınırı kadar geniş tutulur.
+    sureSn: tamGorselSuresiSn(slaytSuresi(aday.karakter, veri.akis?.ayar.slayt ?? VARSAYILAN_SLAYT)) + YUKLEME_SINIRI_MS / 1000,
+    gunler: veri.vakit ? veri.vakit.gunler : null,
+  });
+  return uygun ? anahtar : null;
+}
 /** Tabanda da sığmadığı için atlanan slayt sayısı (teşhis; slayt alanında data-atlanan). */
 let atlanan = 0;
 /** Turu (yeniden) kurar: manevi dizi imlecin ardından sürer, sira başa döner. */
@@ -313,6 +374,8 @@ function turKur(kok: HTMLElement): void {
   );
   sira = 0;
   turAnahtari = duyuruAnahtari(veri.akis, kabuk.duyurular);
+  // Ön yükleme yalnız dikeyde (tam boy afiş yalnız orada): yatay TV'ler ek görsel çözmez, yolları eskisi gibi kalır.
+  if (dikeyMi()) for (const s of tur) if (s.tur === 'duyuru' && s.oge.gorsel) gorselOnYukle(s.oge.gorsel);
   kok.setAttribute('data-atlanan', String(atlanan));
 }
 function sonrakiSlayt(): void {
@@ -321,7 +384,26 @@ function sonrakiSlayt(): void {
   try {
     const kok = alan('slayt');
     if (!kok) return;
+    tamGorselKapat(ekran); // önceki tam boy afiş slaytı biter; yerleşim hiç değişmediği için aşağıdaki sığdırma doğrudur
     if (sira >= tur.length || duyuruAnahtari(veri.akis, kabuk.duyurular) !== turAnahtari) turKur(kok);
+    // Dikey ekran: afişli duyurunun önce tam boy afiş slaytı. `sira` ilerletilmez; sıradaki çağrı aynı duyurunun metin
+    // slaytını çizer (anahtar eşleşir). Süre max(20 sn, normal süre) ve afiş yüklenince başlar; yüklenemezse hemen
+    // sıradaki çağrı yapılır (anahtar boşaltılır, ama afiş artık «hata» olduğu için birleşik slayt çizilir).
+    const afisAnahtari = tamGorselAdayi(tur[sira]);
+    if (afisAnahtari) {
+      const aday = tur[sira] as Extract<Slayt, { tur: 'duyuru' }>;
+      sureMs = tamGorselSuresiSn(slaytSuresi(aday.karakter, veri.akis?.ayar.slayt ?? VARSAYILAN_SLAYT)) * 1000;
+      tamGorselAnahtari = afisAnahtari;
+      cizildi = true;
+      tamGorselAc(ekran, aday.oge.gorsel as string, () => { tamUstYaz(saatMetni, sonGeriSayim); slaytZamanla(); }, () => {
+        const k = gorselDurumu[aday.oge.gorsel as string];
+        if (k) { k.durum = 'hata'; k.an = performance.now(); }
+        tamGorselAnahtari = '';
+        zamanlayiciIptal();
+        sonrakiSlayt();
+      });
+      return;
+    }
     // Okunur taban kuralı: tabanda da sığmayan slayt atlanır. Turun kalanında sığan kalmadıysa (ama bu çağrıda en az
     // bir slayt atlandıysa) tur bir kez yeniden kurulur ve seçim bir kez daha yapılır; «Hoş geldiniz» yalnız yeni turda
     // da sığan slayt yoksa (yani tüm slaytlar atlanmışsa) çizilir. Çağrı başına en çok bir yeniden kurma: döngü donmaz.
@@ -336,6 +418,7 @@ function sonrakiSlayt(): void {
         // Atlanan manevi slayt da geçilmiş sayılır: sığmayan öğe her turda başa dönüp turu tıkamasın.
         if (aday.imlec) { imlec = aday.imlec; imlecYaz(false); }
         slaytCiz(kok, aday);
+        tamGorselAnahtari = '';
         if (levhaSigdir(kok).sigdi || (document.fonts && document.fonts.status === 'loading' && performance.now() - arapcaHazirAni < YAZI_TIPI_TOLERANSI_MS)) return aday;
         atlanan++;
         atlananCagri++;

@@ -234,3 +234,45 @@ html, body { height: 100%; overflow: hidden; background: var(--siyah); }
 .ekran[data-kip='dokunmatik'][data-buyuk='evet'] .vakitler { display: flex; }
 .ekran[data-kip='dokunmatik'][data-buyuk='evet'][data-pencere='expanded'] { display: flex; }
 @media (prefers-reduced-motion: reduce) { .ekran[data-kip='dokunmatik'] { transition: none; } }
+
+/* Hareket ve süs (Chromium 70'te yalnız transform ve opacity animasyonları).
+   1) Slayt geçişi: yeni slayt 600 ms'de yumuşakça belirir (opacity + küçük translateY). Kayma slayt alanının alt dolgusundan
+   (3,5–4u) küçüktür, kaydırma boyunu değiştirmez: levhaSigdir geçişin ortasında da son yerleşimi ölçer. `backwards`: bitince
+   hiçbir transform kalmaz (kalıcı yığın bağlamı yok). */
+@keyframes slayt-gir { from { opacity: 0; transform: translateY(calc(var(--u) * 1.5)); } to { opacity: 1; transform: translateY(0); } }
+.slayt { animation: slayt-gir .6s ease-out backwards; }
+
+/* 2) Sıradaki vakit satırının ilerleme çubuğu (vakitler.ts): önceki vakitten bu vakte geçen payın genişliği. Satırın altına
+   mutlak konumlanır, satır boyunu değiştirmez. Son 10 dakikada yalnız DİKEY ekranda yumuşak nabız (opacity .6↔1, 2 sn);
+   yatay TV'lerde çubuk durağandır (sürekli animasyon yok). */
+.vakit.siradaki { position: relative; }
+.ilerleme { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u) * .9); background: rgba(255, 255, 255, .28); }
+.ilerleme-dolgu { display: block; height: 100%; background: var(--beyaz); }
+@keyframes nabiz { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+.ekran[data-duzen='dikey']:not([data-kip='dokunmatik']) .ilerleme.son { animation: nabiz 2s ease-in-out infinite; }
+.ekran[data-kip='dokunmatik'] .ilerleme { height: 4px; }
+
+/* 3) Dikey ekranda kırmızı çizginin ortasında 60 sn'de bir tur dönen yıldız (yildiz.ts). Yüksekliği sıfır bir kardeştir:
+   yerleşimi değiştirmez; çizginin kalınlığı .7u, merkezi çizginin ortasına gelir (üst kenar −(3 + .35)u); 6u boyu tarih satırına değmez. Gece temasında sönük. */
+.kural-yildiz { display: none; }
+.ekran[data-duzen='dikey']:not([data-kip='dokunmatik']) .kural-yildiz { display: block; flex: none; position: relative; height: 0; z-index: 2; }
+.kural-yildiz svg { position: absolute; left: 50%; top: 0; width: calc(var(--u) * 6); height: calc(var(--u) * 6); margin-left: calc(var(--u) * -3); margin-top: calc(var(--u) * -3.35); opacity: .9; animation: yildiz-don 60s linear infinite; }
+.kural-yildiz .yildiz { fill: var(--ana); }
+.ekran[data-tema='koyu'] .kural-yildiz svg { opacity: .3; }
+@keyframes yildiz-don { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* 4) Dikey ekranda afişli duyurunun tam boy afiş slaytı (tamgorsel.ts): #ekran[data-gorsel='tam'] iken üst bant, şerit, slayt
+   alanı ve vakit tablosu görünmez (visibility: yerleşimleri korunur), üstlerinde siyah zeminli katman: ince üst çubuk (saat
+   + sıradaki vakit TR/FR) ve altında genişliğin tamamını kaplayan afiş (object-fit: contain, ortalı). */
+.tam-gorsel { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column; background: #000; color: #fff; animation: slayt-gir .6s ease-out backwards; }
+.ekran[data-gorsel='tam'] .ust, .ekran[data-gorsel='tam'] .din-serit, .ekran[data-gorsel='tam'] .slayt-alani, .ekran[data-gorsel='tam'] .vakitler, .ekran[data-gorsel='tam'] .kural-yildiz { visibility: hidden; }
+.tam-ust { flex: none; display: flex; align-items: center; justify-content: space-between; height: calc(var(--u) * 9); padding: 0 calc(var(--u) * 4); border-bottom: calc(var(--u) * .5) solid var(--ana); background: #000; }
+.tam-saat { font-size: calc(var(--u) * 6); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tam-vakit { text-align: right; min-width: 0; margin-left: calc(var(--u) * 3); }
+.tam-tr { display: block; font-size: calc(var(--u) * 3); line-height: 1.2; }
+.tam-fr { display: block; font-size: calc(var(--u) * 2.5); line-height: 1.2; margin-top: calc(var(--u) * .3); }
+.tam-sahne { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: #000; }
+.tam-sahne img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+/* Hareketi azalt: geçiş, nabız ve dönüş kapanır (kural Chromium 74+; daha eskisi yok sayar). */
+@media (prefers-reduced-motion: reduce) { .slayt, .tam-gorsel, .ilerleme.son, .kural-yildiz svg { animation: none !important; } }
