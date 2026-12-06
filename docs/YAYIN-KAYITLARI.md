@@ -4,6 +4,16 @@ Kalıcı kural: [AGENTS.md](../AGENTS.md). Tarihler Europe/Brussels saat dilimin
 Kayıtlar içerik yayınının kanıtıdır; sırf kayıt güncelleyen belge commit'i yeni içerik yayını değildir.
 Kaynak proje: `D:/ulu-camii-kuran-kursu`; kurs indeksi `belgeler/YAYIN-KAYITLARI.md`.
 
+## 6 Aralık 2026 (sabah) — Cami ekranı: metinler 1,5 kat uzun ve karışık sırada, kandil ve dinî gün şeridi, indirme APK'sı 1.3.34 (51)
+
+- Dayanak: Rıdvan, 6 Aralık 2026 gecesi: âyet, hadis, dua ve sözler 1,5 kat uzun kalsın ve bütün liste baştan sona karışık dönsün; giriş için 55" dikey dokunmatik ekran, kandil şeridi, `ulucamii.be/indir` APK'sı güncel tutulsun. `/goal` ile tam yetki («full otonom ilerle»).
+- Kapsam (site, push 05:30, `b945ab82..4af2e0a7`; Pages 05:34 **success**):
+  - `12d54694`: manevi dizi listelerin uzunluğuyla orantılı karışım (en uzun kart serisi 275 → 8); slayt 12 / 0,075 / 15 / 45 sn, tur hedefi 225 sn; tam dolaşım ~142 dk.
+  - `836c4408`: yorumlardaki slayt süreleri. `4e9b3350`: PDF test yardımcısı WinGet Poppler'ı sürüm klasöründen bağımsız bulur.
+  - `4af2e0a7`: kandil ve dinî gün şeridi (TR üstte, FR altta; adlar Diyanet listesinden `src/lib/dinigunler.ts`; akşam ve imsak sınırları ekranın Diyanet vakitlerinden, hesap yok). `akis.json` artık `diniGunler` taşır.
+- Kapsam (APK): `public/indir/ulu-camii-ekran.apk` → `be.ulucamii.ekran` 1.3.34 (51): dokunmatik girişte tek dokunuşla «Evet, güncelle», cihaz sahibinde onaylı sessiz kurulum; TV davranışı değişmedi. 7 910 810 B, sha256 `92b59f69…325a`, dernek imzası (28 ile aynı sertifika), ezan kaydı yok. `ulu-camii-ekran-tcl.apk` (49) değişmedi.
+- Testler: `test:ekran` 239/239, Playwright `ekran.spec.mjs` (masaüstü) 126 geçti / 3 atlandı, `check` 0 hata, `denetim:dinigun` temiz, `dogrula` zinciri yalnız ortam kaynaklı iki düşüşle (Poppler yolu — düzeltildi; okuma sesleri depoda değil). APK: birim 1264/0, lint 0 hata, mutasyon 2/2; giriş ekranında kuruldu, eşleşti, 06:02'de yeni düzenle çalışıyor.
+
 ## 3 Aralık 2026 (gece) — Cuma vaazı «Üç Aylar ve Regaib Kandili: Yalnız Rabbine Yönel»: FR/EN/NL/DE çevirileri (beş dil tamam)
 
 - Zaman: 3 Aralık 2026, Europe/Brussels (CET). TR sunumu düzeltmesiyle `--clobber` 19.25; çeviri sunumları Release'e 21.02; commit `ac7d7aca` (`5669ea98..ac7d7aca`, push 21.05); Pages [run 47192188746](https://github.com/ulucamii2026/ulucamii2026.github.io/actions/runs/47192188746) **success**; canlı kontrol 21.11. **Yayımlandı ve canlıda doğrulandı.**
