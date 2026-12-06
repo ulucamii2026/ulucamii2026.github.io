@@ -18,6 +18,8 @@ import { havaAdresi, havaCoz, havaSimgesi, havaTazeMi, SIMGE_YOLLARI, type HavaD
 import { akisTazele, AKIS_ARALIGI_MS, birlesikDuyurular, duyuruAnahtari, sonSunucuSaati, tazele, sonrakiTazelemeMs, type EkranVerisi } from './veri.ts';
 import { kabukKur, type KabukDurumu } from './kabuk.ts';
 import { renderKur } from './render.ts';
+import { diniSerit } from '../lib/ekran/diniSerit.ts';
+import { seritCiz } from './serit.ts';
 
 interface SayfaVerisi {
   cami: { tr: string; fr: string };
@@ -115,6 +117,20 @@ function havaCiz(gecerli: boolean): void {
   kutu.hidden = false;
 }
 
+/** Dinî gün şeridi (kandil, dinî gün, bayram): akıştaki liste (`diniGunler`, yoksa şerit yok) şu anki Brüksel saatine ve
+ *  ekranın Diyanet vakitlerine göre her dakika yeniden kurulur. Şerit açılıp kapanınca slayt alanı değişir: levha yeniden
+ *  sığdırılır (ResizeObserver yoksa burada). Bir hata saati ve vakitleri asla durdurmaz. */
+function seritGuncelle(simdi: Date, gecerli: boolean): void {
+  try {
+    const metin = gecerli ? diniSerit(veri.akis ? veri.akis.diniGunler : undefined, simdi, veri.vakit ? veri.vakit.gunler : null) : null;
+    const degisti = seritCiz(alan('din-serit'), ekran, metin);
+    const slayt = alan('slayt');
+    if (degisti && slayt && typeof ResizeObserver !== 'function') levhaSigdir(slayt);
+  } catch (hata) {
+    console.error(hata);
+  }
+}
+
 /** Dakikada bir ve her veri tazelemesinden sonra yeniden çizilenler. Sayfa aylarca yeniden yüklenmeden
  *  açık kalır: burada çıkan tek bir istisna (ör. bozuk bir gün kaydı) saati de durdurmasın diye
  *  hiçbir zaman çağırana fırlatılmaz. */
@@ -138,6 +154,7 @@ function dakikalik(simdi: Date): void {
       const slayt = alan('slayt');
       if (slayt && typeof ResizeObserver !== 'function' && kok.classList.contains('cumali') !== cumaliydi) levhaSigdir(slayt);
     }
+    seritGuncelle(simdi, gecerli);
     ekran.setAttribute('data-tema', temaSec(gorunum ? gorunum.gun : undefined, simdi));
     havaCiz(gecerli);
     dakikaSaglikli = true;

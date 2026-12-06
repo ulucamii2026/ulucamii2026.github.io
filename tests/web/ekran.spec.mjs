@@ -9,6 +9,8 @@ import { BUTCE } from '../../src/lib/ekran/butce.ts';
 import { ekranIcerigi } from '../../src/lib/ekran/icerik.ts';
 import { AHLAK_HADISLERI } from '../../src/lib/hadis-verisi.ts';
 import { TEMA_BASLIGI } from '../../src/ekran/metinler.ts';
+import { diniGunleriAkisa } from '../../src/lib/ekran/diniSerit.ts';
+import { DINI_GUNLER } from '../../src/lib/dinigunler.ts';
 
 /* Cami ekranı (/ekran/, docs/EKRAN-FAZ1-UYGULAMA-PLANI.md). Tuval dikey 1080×1920; kutu yatay sinyal
    verdiğinde ?don=90. Saat page.clock ile kurulur. Testler bilerek New York saat diliminde koşar:
@@ -2095,3 +2097,99 @@ test('içeriği değişmeyen yeni rev ekrandaki slaytı kesmez', async ({ page }
   await page.clock.runFor(7_000);             // slayt normal süresinde biter, sıradaki (manevi) slayt gelir
   await expect(slayt.locator('.slayt-duyuru')).toHaveCount(0);
 });
+
+/* Dinî gün şeridi (src/lib/ekran/diniSerit.ts, src/ekran/serit.ts): üst bandın altında, kırmızı çizginin üstünde; saat,
+   vakit tablosu ve slayt alanıyla çakışmaz. Akış gerçek Diyanet listesinden (DINI_GUNLER) kurulur; vakitler derleme
+   dosyasından (9–11 Aralık 2026: akşam 16:43). Ekran görüntüleri depo dışına yazılır. */
+const KANDIL_GORSEL = 'D:/cami-panel/calisma/karsilastirma/sonra';
+const NB = ' ';
+const KANDIL_AKISI = () => ({ ...AKIS([]), diniGunler: diniGunleriAkisa(DINI_GUNLER, '2026-12-06') });
+const kesisir = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+const KANDIL_DURUMLARI = [
+  { ad: '9-aralik-12', t: '2026-12-09T12:00:00+01:00', tr: 'Yarın: Üç Ayların Başlangıcı · Yarın akşam Regaib Kandili', fr: `Demain${NB}: Début des trois mois bénis · Demain soir${NB}: Nuit de Raghaïb` },
+  { ad: '10-aralik-12', t: '2026-12-10T12:00:00+01:00', tr: 'Bugün: Üç Ayların Başlangıcı · Bu akşam Regaib Kandili', fr: `Aujourd’hui${NB}: Début des trois mois bénis · Ce soir${NB}: Nuit de Raghaïb` },
+  { ad: '10-aralik-20', t: '2026-12-10T20:00:00+01:00', tr: 'Bugün: Üç Ayların Başlangıcı · Bu gece Regaib Kandili — Kandiliniz mübarek olsun', fr: `Aujourd’hui${NB}: Début des trois mois bénis · Cette nuit${NB}: Nuit de Raghaïb — Nuit bénie` },
+];
+for (const [boyutAdi, boyut, duzen] of [['yatay-1920x1080', { width: 1920, height: 1080 }, 'yatay'], ['dikey-1080x1920', { width: 1080, height: 1920 }, 'dikey']]) {
+  test.describe(`dinî gün şeridi: ${boyutAdi}`, () => {
+    test.use({ viewport: boyut });
+    for (const d of KANDIL_DURUMLARI) {
+      test(`${d.ad}: metin, yerleşim ve çakışmama`, async ({ page }) => {
+        await page.clock.install({ time: new Date(d.t) });
+        await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: KANDIL_AKISI() }));
+        await page.goto('/ekran/');
+        await expect(page.locator('#ekran')).toHaveAttribute('data-duzen', duzen);
+        const serit = page.locator('[data-alan="din-serit"]');
+        await expect(serit).toBeVisible();
+        await expect(serit.locator('.din-tr')).toHaveText(d.tr);
+        await expect(serit.locator('.din-fr')).toHaveText(d.fr);
+        await expect(serit.locator('.din-fr')).toHaveAttribute('lang', 'fr');
+        await expect(serit.locator('svg.din-yildiz')).toHaveCount(1);
+        // slayt alanı yeniden ölçülüp levha oturana dek bekle
+        await expect(page.locator('[data-alan="slayt"] .levha').first()).toBeVisible();
+        await page.clock.runFor(1_000);
+        const kutu = async (s) => page.locator(s).evaluate((e) => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, height: r.height }; });
+        const [s, ust, saat, vakit, slayt, tuval] = await Promise.all(['[data-alan="din-serit"]', '.ust', '[data-alan="saat"]', '[data-alan="vakitler"]', '[data-alan="slayt"]', '#ekran'].map(kutu));
+        // şerit üst bandın hemen altında; slayt alanı şeridin hemen altında; hiçbir ikili çakışmaz
+        expect(Math.abs(s.top - ust.bottom)).toBeLessThan(1.5);
+        expect(Math.abs(slayt.top - s.bottom)).toBeLessThan(1.5);
+        for (const [a, b] of [[s, ust], [s, saat], [s, vakit], [s, slayt], [saat, vakit], [vakit, slayt]]) expect(kesisir(a, b)).toBe(false);
+        // saat ve vakit tablosu tuvalin içinde; şerit tuvalden taşmaz
+        for (const k of [s, saat, vakit]) {
+          expect(k.left).toBeGreaterThanOrEqual(tuval.left - 0.5);
+          expect(k.right).toBeLessThanOrEqual(tuval.right + 0.5);
+          expect(k.top).toBeGreaterThanOrEqual(tuval.top - 0.5);
+          expect(k.bottom).toBeLessThanOrEqual(tuval.bottom + 0.5);
+        }
+        expect(slayt.height).toBeGreaterThan(0);
+        // yazı kutusundan taşmaz (iki satır da şeridin içinde)
+        expect(await serit.locator('.din-metin').evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+        // kırmızı çizgi şeridin altında: üst bandın kendi çizgisi kalkar
+        expect(await page.locator('.ust').evaluate((e) => parseFloat(getComputedStyle(e).borderBottomWidth))).toBe(0);
+        expect(await serit.evaluate((e) => parseFloat(getComputedStyle(e).borderBottomWidth))).toBeGreaterThan(0);
+        // saat metni hâlâ okunur
+        await expect(page.locator('[data-alan="saat-sd"]')).toHaveText(/^\d\d:\d\d$/);
+        console.log(`[serit ${boyutAdi} ${d.ad}] yükseklik ${Math.round(s.height * 10) / 10}px = ${Math.round((s.height / (tuval.bottom - tuval.top)) * (duzen === 'yatay' ? 100 : 177.78) * 10) / 10}u`);
+        mkdirSync(KANDIL_GORSEL, { recursive: true });
+        await page.screenshot({ path: `${KANDIL_GORSEL}/kandil-${boyutAdi}-${d.ad}.png`, animations: 'disabled' });
+      });
+    }
+
+    test('şerit yokken yer tutmaz: kandilsiz gün', async ({ page }) => {
+      await page.clock.install({ time: new Date('2026-12-06T12:00:00+01:00') });
+      await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: KANDIL_AKISI() }));
+      await page.goto('/ekran/');
+      await expect(page.locator('[data-alan="vakitler"] .vakit').first()).toBeVisible();
+      await expect(page.locator('[data-alan="din-serit"]')).toBeHidden();
+      expect(await page.locator('#ekran').getAttribute('data-serit')).toBeNull();
+      const bosluk = await page.evaluate(() => document.querySelector('.ust').getBoundingClientRect().bottom - document.querySelector('[data-alan="slayt"]').getBoundingClientRect().top);
+      expect(Math.abs(bosluk)).toBeLessThan(1.5);
+    });
+
+    test('eski akış (diniGunler alanı yok): kandil günü olsa bile şerit çıkmaz ve yer tutmaz', async ({ page }) => {
+      await page.clock.install({ time: new Date('2026-12-10T12:00:00+01:00') });
+      await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: AKIS([]) }));
+      await page.goto('/ekran/');
+      await expect(page.locator('[data-alan="vakitler"] .vakit').first()).toBeVisible();
+      await expect(page.locator('[data-alan="din-serit"]')).toBeHidden();
+      const bosluk = await page.evaluate(() => document.querySelector('.ust').getBoundingClientRect().bottom - document.querySelector('[data-alan="slayt"]').getBoundingClientRect().top);
+      expect(Math.abs(bosluk)).toBeLessThan(1.5);
+    });
+
+    test('sayfa yenilenmeden dakikada bir güncellenir: Bu akşam → Bu gece (akşam vakti) → imsaktan sonra kalkar', async ({ page }) => {
+      await page.clock.install({ time: new Date('2026-12-10T16:41:30+01:00') });
+      await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: KANDIL_AKISI() }));
+      await page.goto('/ekran/');
+      const tr = page.locator('[data-alan="din-serit"] .din-tr');
+      await expect(tr).toHaveText(/Bu akşam Regaib Kandili$/);
+      await page.clock.runFor(2 * 60_000); // 16:43:30 → Diyanet akşam vakti geçti
+      await expect(tr).toHaveText(/Bu gece Regaib Kandili — Kandiliniz mübarek olsun$/);
+      await page.clock.setSystemTime(new Date('2026-12-11T06:27:30+01:00'));
+      await page.clock.runFor(1_000);
+      await expect(tr).toHaveText(/Bu gece Regaib/);
+      await page.clock.runFor(2 * 60_000); // 06:29:30 → 11 Aralık imsakı 06:28 geçti
+      await expect(page.locator('[data-alan="din-serit"]')).toBeHidden();
+      expect(await page.locator('#ekran').getAttribute('data-serit')).toBeNull();
+    });
+  });
+}

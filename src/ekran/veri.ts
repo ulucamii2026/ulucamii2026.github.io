@@ -5,6 +5,7 @@
 import type { EkranVakitleri } from '../lib/ekran/vakit-kapisi.ts';
 import type { EkranDuyuru } from '../lib/ekran/akis.ts';
 import type { EkranIcerik } from '../lib/ekran/icerik.ts';
+import type { DiniSeritGirdisi } from '../lib/ekran/diniSerit.ts';
 import { EN_ERKEN_GECERLI, EN_GEC_GECERLI, isaretGuncelle, sunucuSaatiCoz, type SlaytAyari } from '../lib/ekran/secim.ts';
 
 /** Gece kapanması (ekran.yaml → gece). Sayfa bunu okumaz, Android kabuğu uygular. kapanmaDk/acilmaDk eski kabuklar
@@ -23,6 +24,8 @@ export interface AkisGovdesi {
   /** turHedefSn A'dan önceki akışta yoktur (önbellekteki eski akış): main.ts → TUR_HEDEF_SN. */
   ayar: { slayt: SlaytAyari; gece: GeceAyari; duyuruVarsayilanGun: number; turHedefSn?: number };
   duyurular: EkranDuyuru[];
+  /** Dinî gün şeridi listesi (derlemeden itibaren yaklaşık 60 gün); önbellekteki eski akışta yoktur: şerit görünmez. */
+  diniGunler?: DiniSeritGirdisi[];
 }
 /** Önbellekteki eski icerik.json'da `dualar` (A öncesi) ve `kartlar` (19 Ekim 2026 öncesi) yoktur; ikisi isteğe bağlı
  *  okunur. Eski akıştaki `esmalar` alanı yok sayılır (Esmâ panelden kalktı). */

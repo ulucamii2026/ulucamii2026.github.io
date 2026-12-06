@@ -10,6 +10,8 @@ import { ekranDuyurulari } from '../../lib/ekran/akis.ts';
 import { gorselSurumu } from '../../lib/ekran/gorsel-surumu.ts';
 import { gorselOrani } from '../../lib/ekran/gorsel-orani.ts';
 import { AFIS_ORANI } from '../../lib/ekran/olcu.ts';
+import { diniGunleriAkisa } from '../../lib/ekran/diniSerit.ts';
+import { DINI_GUNLER } from '../../lib/dinigunler';
 
 export const GET: APIRoute = async () => {
   const ayar = (await getEntry('ekranAyar', 'ekran'))!.data;
@@ -29,6 +31,9 @@ export const GET: APIRoute = async () => {
       const oran = await gorselOrani(d.gorsel);
       return { ...d, gorsel: gorselSurumu(d.gorsel), gorselOran: oran ?? AFIS_ORANI };
     })),
+    // Dinî gün şeridi (kandil, dinî gün, bayram): Diyanet listesinden dünden ~60 gün sonrasına; metni ekran kurar
+    // (src/lib/ekran/diniSerit.ts). Alan önbellekteki eski akışta yoktur, o zaman şerit çıkmaz.
+    diniGunler: diniGunleriAkisa(DINI_GUNLER, bugunBrussels()),
     ...(sigmayan.length ? { sigmayan } : {}),
   };
   return new Response(JSON.stringify(govde), { headers: { 'Content-Type': 'application/json; charset=utf-8' } });

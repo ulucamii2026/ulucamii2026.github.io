@@ -50,7 +50,7 @@ export interface EkranDuyuru {
 
 const brukselGunu = (d: Date): string =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-const gunEkle = (tarih: string, gun: number): string =>
+export const gunEkle = (tarih: string, gun: number): string =>
   new Date(Date.parse(tarih + 'T12:00:00Z') + gun * 86_400_000).toISOString().slice(0, 10);
 
 /** Ekran başlığı boşsa sitedeki başlık, ekran metni boşsa özet (CMS boş alanı "" ya da boşluk olarak yazabilir). */

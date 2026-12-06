@@ -61,6 +61,8 @@ const sayfaVerisi = {
           <div class="takvim"><span data-alan="tarih-tr"></span><span class="hicri" data-alan="hicri-tr"></span></div>
           <div class="takvim fr" lang="fr"><span data-alan="tarih-fr"></span><span class="hicri" data-alan="hicri-fr"></span></div>
         </header>
+        {/* Dinî gün şeridi: içeriği istemci yazar (src/ekran/serit.ts); kandil, dinî gün ya da bayram yokken gizli, yer tutmaz */}
+        <div class="din-serit" data-alan="din-serit" hidden></div>
         <nav class="dokunmatik-araclar" aria-label="Okuma seçenekleri · Options de lecture" hidden>
           <button type="button" data-dokun="sonraki" aria-controls="slayt-icerik">Sonraki<span lang="fr">Suivant</span></button>
           <button type="button" data-dokun="otomatik" aria-controls="slayt-icerik" aria-pressed="false">Otomatik geçiş<span lang="fr">Défilement automatique</span></button>
