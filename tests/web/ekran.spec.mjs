@@ -2547,6 +2547,43 @@ test.describe('dokunmatik bilgi menüsü', () => {
     await gorselKaydet(page, 'menu-kapali.png');
   });
 
+  /** Düğmenin kutusuyla dikeyde örtüşen yazı satırlarının en sağ ucu (metin düğümlerinin gerçek kutuları, blok kutusu değil). */
+  const yaziSagUcu = (page, secici) => page.evaluate(([s]) => {
+    const d = document.querySelector('.bilgi-dugme').getBoundingClientRect();
+    let sag = -1;
+    for (const e of document.querySelectorAll(s)) {
+      const r = document.createRange();
+      r.selectNodeContents(e);
+      for (const k of Array.prototype.slice.call(r.getClientRects())) if (k.width > 0 && k.bottom > d.top && k.top < d.bottom) sag = Math.max(sag, k.right);
+    }
+    return { sag, dugmeSol: d.left };
+  }, [secici]);
+
+  test('düğme Cuma satırına ve en uzun geri sayıma değmez (dikey kiosk)', async ({ page }) => {
+    const cuma = kaynak.gunler.find(cumaMi);
+    test.skip(!cuma, 'veride Cuma yok');
+    await page.route(/\/ekran\/(\?.*)?$/, cumaSaatiEkle('13:30'));
+    // Cuma, öğleden 3 sa 25 dk önce: «Öğle vaktine 3 sa 25 dk» + altında «Cuma namazı 13:30»
+    await ac(page, { zaman: an(cuma, cuma.ogle, -205), menu: false });
+    await expect(page.locator('.cuma-saati b')).toHaveText('Cuma namazı 13:30');
+    await expect(page.locator('.bilgi-dugme')).toBeVisible();
+    for (const s of ['.geri-sayim', '.cuma-saati']) {
+      const o = await yaziSagUcu(page, s);
+      expect(o.sag, s + ': yazı düğmenin solunda biter').toBeLessThanOrEqual(o.dugmeSol);
+    }
+    expect(await page.locator('[data-alan="vakitler"]').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+    await gorselKaydet(page, 'menu-dugme-cuma.png');
+    // Yatsıdan hemen sonra: ertesi günün imsakına en uzun geri sayım (saat + dakika, iki dil)
+    const sayfa2 = await page.context().newPage();
+    await sayfa2.clock.install({ time: an(ornek, ornek.yatsi, 1) });
+    await sayfa2.goto('/ekran/?dokunma=1');
+    await expect(sayfa2.locator('.geri-sayim b')).toHaveText(/sa \d+ dk|sa$/);
+    const o = await yaziSagUcu(sayfa2, '.geri-sayim');
+    expect(o.sag, 'uzun geri sayım düğmenin solunda biter').toBeLessThanOrEqual(o.dugmeSol);
+    await gorselKaydet(sayfa2, 'menu-dugme-uzun-geri-sayim.png');
+    await sayfa2.close();
+  });
+
   test('TV (dokunmatik yok): düğme ve panel hiç oluşmaz; kişisel kipte dokunma=1 olsa da menü yok; yatay TV aynı', async ({ page }) => {
     await ac(page, { adres: '/ekran/', menu: false });
     expect(await page.locator('.bilgi-dugme, .bilgi-serit, .bilgi-menu').count()).toBe(0);
@@ -2592,10 +2629,11 @@ test.describe('dokunmatik bilgi menüsü', () => {
       expect(await sayfa2.locator('.bilgi-dugme').count(), `maxTouchPoints=${n} coarse=${k}`).toBe(0);
       await sayfa2.close();
     }
-    // giriş kioskü (?ekran=giris): WebView 105 maxTouchPoints 2 ama any-pointer: coarse yanlış bildirir → düğme yine çıkar;
-    // dokunmatiksiz (maxTouchPoints 0) bir «giris» ekranında çıkmaz
-    for (const [n, beklenen] of [[2, 1], [0, 0]]) {
+    // giriş kioskü (?ekran=giris): WebView 105 maxTouchPoints 2 ama any-pointer: coarse yanlış bildirir → dikeyde düğme yine
+    // çıkar; tek/sıfır dokunma noktalı ya da yatay «giris» ekranında (girişteki TV) çıkmaz
+    for (const [n, beklenen, boyut] of [[2, 1, null], [1, 0, null], [0, 0, null], [2, 0, { width: 1920, height: 1080 }]]) {
       const sayfa3 = await page.context().newPage();
+      if (boyut) await sayfa3.setViewportSize(boyut);
       await sayfa3.addInitScript(([nn]) => {
         Object.defineProperty(navigator, 'maxTouchPoints', { get: () => nn });
         const mm = window.matchMedia.bind(window);
@@ -2603,7 +2641,7 @@ test.describe('dokunmatik bilgi menüsü', () => {
       }, [n]);
       await sayfa3.goto('/ekran/?ekran=giris');
       await expect(sayfa3.locator('[data-alan="cami-tr"]')).toHaveText(/Ulu Camii/);
-      expect(await sayfa3.locator('.bilgi-dugme').count(), `giris maxTouchPoints=${n}`).toBe(beklenen);
+      expect(await sayfa3.locator('.bilgi-dugme').count(), `giris maxTouchPoints=${n} ${boyut ? 'yatay' : 'dikey'}`).toBe(beklenen);
       await sayfa3.close();
     }
   });

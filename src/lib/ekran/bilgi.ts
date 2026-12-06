@@ -33,17 +33,20 @@ export interface MenuGirdisi {
   dokunmaParametresi: boolean;
   /** Kişisel okuma görünümü (?kip=dokunmatik): kendi araçları vardır, menü hiç çıkmaz. */
   kisiselKip: boolean;
-  /** Ekran kimliği «giris» (?ekran=giris): cami girişindeki dokunmatik kiosk. */
+  /** Ekran kimliği «giris» (?ekran=giris): cami girişindeki ekranlar (dokunmatik kiosk ve yatay TV aynı kimliği taşır). */
   girisEkrani?: boolean;
+  /** Düzen dikey mi (olcek.ts → #ekran[data-duzen]). */
+  dikey?: boolean;
 }
 
-/** Düğme yalnız dokunmatik kioskta çıkar: TV'ler (dokunmatik yok, maxTouchPoints 0) bugünkü gibi kalır. Giriş ekranında
- *  dokunmatik olması yeter: girişteki 55" kiosk (USB dokunmatik çerçeve, WebView 105) maxTouchPoints 2 bildirir ama
- *  `(any-pointer: coarse)` yanlış döner (6 Aralık 2026 cihazda ölçüldü). */
+/** Düğme yalnız dokunmatik kioskta çıkar: TV'ler (dokunmatik yok) bugünkü gibi kalır. Girişteki 55" dikey kiosk (USB dokunmatik
+ *  çerçeve, WebView 105) maxTouchPoints 2 bildirir ama `(any-pointer: coarse)` yanlış döner (6 Aralık 2026 cihazda ölçüldü):
+ *  giriş kimliğinde dikey düzen + çoklu dokunma (≥ 2) yeter. Aynı kimliği taşıyan giriş TV'si (dokunmatiksiz, en çok sahte
+ *  dokunma = 1 nokta) bu yoldan düğme almaz. */
 export function menuGorunsunMu(g: MenuGirdisi): boolean {
   if (g.kisiselKip) return false;
   if (g.dokunmaParametresi) return true;
-  if (g.girisEkrani && g.dokunmaNoktasi >= 1) return true;
+  if (g.girisEkrani && g.dikey && g.dokunmaNoktasi >= 2) return true;
   return g.dokunmaNoktasi >= 2 && g.kabaIsaretci;
 }
 

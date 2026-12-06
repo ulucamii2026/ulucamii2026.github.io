@@ -120,6 +120,7 @@ const bilgiMenusu = menuGorunsunMu({
   dokunmaParametresi: parametre.get('dokunma') === '1',
   kisiselKip: dokunmatik,
   girisEkrani: ekranId === 'giris',
+  dikey: ekran.getAttribute('data-duzen') === 'dikey', // olcekKur yukarıda düzeni çoktan seçti
 }) ? bilgiMenuKur(ekran, {
   ekranId,
   gunler: () => (veri.vakit ? veri.vakit.gunler : null),
