@@ -134,7 +134,7 @@ function dakikalik(simdi: Date): void {
       vakitleriCiz(kok, gorunum, sayfa.vakit, gecerli, sayfa.cumaSaati || '', ekran.getAttribute('data-duzen') === 'yatay');
       // Cuma satırı açılıp kapanınca (Perşembe→Cuma gece yarısı ve ertesi gün) vakit alanı 10u uzar/kısalır, slayt
       // alanı tersine değişir: ekrandaki slayt yeni alana hemen yeniden sığdırılır, yoksa altı sonraki slayta dek
-      // (≤ 30 sn) kırpılırdı. ResizeObserver yoksa (eski WebView) yedek olarak levhaSigdir burada çağrılır.
+      // (≤ 45 sn) kırpılırdı. ResizeObserver yoksa (eski WebView) yedek olarak levhaSigdir burada çağrılır.
       const slayt = alan('slayt');
       if (slayt && typeof ResizeObserver !== 'function' && kok.classList.contains('cumali') !== cumaliydi) levhaSigdir(slayt);
     }
@@ -407,7 +407,7 @@ try {
   console.error(hata);
 }
 
-/* Kabuk yeni bir duyuru listesi ittiğinde ekrandaki slaytın bitmesi beklenmez (slayt 10–30 sn sürer; imam duyurusu
+/* Kabuk yeni bir duyuru listesi ittiğinde ekrandaki slaytın bitmesi beklenmez (slayt 15–45 sn sürer; imam duyurusu
    «birkaç saniyede» görünmeli): 1,5 sn'lik sönümlemeyle (art arda değişiklikler tek yeniden kurma) sıradaki slayt hemen
    çizilir ve tur yeni listeyle kurulur. Duyuru içeriği değişmediyse (yalnız rev arttı) slayt kesilmez. İlk slayt henüz
    başlamadıysa yapılacak bir şey yok: turKur kabuk listesini zaten kullanır. */

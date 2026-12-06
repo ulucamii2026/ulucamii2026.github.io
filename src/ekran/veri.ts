@@ -138,7 +138,7 @@ export function sonrakiTazelemeMs(v: EkranVerisi): number {
 }
 
 /** Duyuru akışı ayrıca 3 dakikada bir yoklanır (src/ekran/main.ts → akisDongusu). Faz 1 çıkış ölçütü: CMS'te
- *  işaretlenen duyuru ≤ 15 dk'da ekranda — yayın ~3 dk + yoklama ≤ 3 dk + ekrandaki slaytın kalanı ≤ 30 sn.
+ *  işaretlenen duyuru ≤ 15 dk'da ekranda — yayın ~3 dk + yoklama ≤ 3 dk + ekrandaki slaytın kalanı ≤ 45 sn.
  *  Vakit (~60 KB) ve içerik akışı 10 dakikada kalır: SW her başarılı yanıtı önbelleğe yeniden yazar, büyük
  *  akışı 3 dakikada bir yazmak kutunun flaş belleğini boşuna yıpratır. akis.json ~200 B'tır. */
 export const AKIS_ARALIGI_MS = 3 * 60_000;
