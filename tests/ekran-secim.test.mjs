@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { slaytSuresi, hedefUygunMu, aktifMi, gunNo, temaSec, saatGecerliMi, SAAT_GERI_TOLERANS_MS, sunucuSaatiCoz, isaretGuncelle, turGunu, EN_GEC_GECERLI, brukselSaat, vakitGorunumu, slaytListesi, maneviSirasi, imlecCoz, imlecYazisi, ekranIdOku, donmeOku, duzenOku } from '../src/lib/ekran/secim.ts';
+import { slaytSuresi, hedefUygunMu, aktifMi, gunNo, temaSec, saatGecerliMi, SAAT_GERI_TOLERANS_MS, sunucuSaatiCoz, isaretGuncelle, turGunu, EN_GEC_GECERLI, brukselSaat, vakitGorunumu, slaytListesi, maneviSirasi, TUR_HEDEF_SN, imlecCoz, imlecYazisi, ekranIdOku, donmeOku, duzenOku } from '../src/lib/ekran/secim.ts';
 import { bugunTarih, durumHesapla } from '../src/lib/namaz.ts';
 import { readFileSync } from 'node:fs';
+import { dolasimSimule, enUzunSeri, gercekIcerik } from './ekran-dongu-simulasyonu.mjs';
 import { createHash } from 'node:crypto';
 
 process.env.TZ = 'America/New_York';
@@ -47,17 +48,28 @@ test('cached fleet announcements expire at next local calendar date instead of p
 /** Kayıt veride yoksa (ör. yıl verisi henüz gelmemiş) testin kendi asgari kaydı kullanılır. */
 const kayit = (tarih, yedek) => DIYANET.gunler.find((g) => g.tarih === tarih) || { tarih, hicri: '', ...yedek };
 
-const AYAR = { tabanSn: 8, karakterSn: 0.05, enAzSn: 10, enCokSn: 30 };
+/* Metinler 1,5 kat uzun kalır (6 Aralık 2026): 8 / 0,05 / 10 / 30 → 12 / 0,075 / 15 / 45; tur hedefi 150 → 225 sn. */
+const AYAR = { tabanSn: 12, karakterSn: 0.075, enAzSn: 15, enCokSn: 45 };
 const gun = (tarih, ek = {}) => ({ tarih, hicri: '16 Rebiulahir 1448', imsak: '05:43', gunes: '07:26', ogle: '13:34', ikindi: '16:47', aksam: '19:35', yatsi: '21:04', ...ek });
 
 test('cihaz saat dilimi New York saat dilimine ayarlandı (bayrağın etkili olduğunun kanıtı)', () => {
   assert.equal(new Date('2026-09-27T12:00:00Z').getTimezoneOffset(), 240);
 });
 
-test('slayt süresi metin uzunluğuyla artar ve 10–30 sn arasında kalır', () => {
-  assert.equal(slaytSuresi(0, AYAR), 10);
-  assert.equal(slaytSuresi(200, AYAR), 18);
-  assert.equal(slaytSuresi(5000, AYAR), 30);
+test('slayt süresi metin uzunluğuyla artar ve 15–45 sn arasında kalır', () => {
+  assert.equal(slaytSuresi(0, AYAR), 15);
+  assert.equal(slaytSuresi(200, AYAR), 27);
+  assert.equal(slaytSuresi(5000, AYAR), 45);
+});
+
+test('ayar dosyası, ekran varsayılanı ve tur hedefi: 12 / 0,075 / 15 / 45 ve 225 sn (eski değerlerin 1,5 katı)', () => {
+  const yaml = readFileSync(new URL('../src/content/ayarlar/ekran.yaml', import.meta.url), 'utf8');
+  const al = (ad) => Number(new RegExp('^\\s*' + ad + ':\\s*([0-9.]+)', 'm').exec(yaml)[1]);
+  assert.deepEqual({ tabanSn: al('tabanSn'), karakterSn: al('karakterSn'), enAzSn: al('enAzSn'), enCokSn: al('enCokSn') }, AYAR);
+  assert.equal(al('turHedefSn'), 225);
+  assert.equal(TUR_HEDEF_SN, 225, 'akışta turHedefSn yoksa (eski önbellek) de aynı hedef');
+  const kabuk = readFileSync(new URL('../src/ekran/main.ts', import.meta.url), 'utf8');
+  assert.ok(kabuk.includes('VARSAYILAN_SLAYT: SlaytAyari = { tabanSn: 12, karakterSn: 0.075, enAzSn: 15, enCokSn: 45 }'), 'main.ts yedek slayt ayarı yaml ile aynı');
 });
 
 test('hedefsiz duyuru her ekranda, hedefli duyuru yalnız kendi ekranında', () => {
@@ -307,17 +319,26 @@ const AY = (n) => ({ ...AYET, id: 'a' + n });
 const HA = (n) => ({ ...HADIS, id: 'h' + n });
 const DUAL = (n) => ({ ...DUA, id: 'd' + n });
 const kimlikler = (s) => s.map((x) => x.oge.id);
-/** a0 h0 d0 k0 | a1 h1 k1 | a2 k2 | k3 — dualar ve hadisler erken biter, ayet daha sonra, kartlar en son. */
+/** Orantılı karışım: anahtar (i + 0,5) / L. ayet 1/6 3/6 5/6, hadis 1/4 3/4, dua 1/2, kart 1/8 3/8 5/8 7/8;
+ *  0,5'te ayet ile dua eşit çıkar, liste sırası (önce ayet) bozar. Kısa listeler dizinin başında kümelenmez. */
 const ESIT_OLMAYAN = { duyurular: [], ayetler: [AY(0), AY(1), AY(2)], hadisler: [HA(0), HA(1)], dualar: [DUAL(0)], kartlar: [KART(0), KART(1), KART(2), KART(3)] };
-const SIRA = ['a0', 'h0', 'd0', 'k0', 'a1', 'h1', 'k1', 'a2', 'k2', 'k3'];
+const SIRA = ['k0', 'a0', 'h0', 'k1', 'a1', 'd0', 'k2', 'h1', 'a2', 'k3'];
 
-test('manevi dizi: çeşitler arasında döner; kısa liste bitince kalanlarla sürer; her listenin kendi sırası korunur', () => {
+test('manevi dizi: listeler uzunluğuyla orantılı karışır; eşit anahtarda liste sırası; her listenin kendi sırası korunur', () => {
   assert.deepEqual(kimlikler(maneviSirasi(ESIT_OLMAYAN)), SIRA);
   // Bütün öğeler bir kez: gün başına bir ayet/hadis/dua/kart değil, listelerin tamamı.
   assert.equal(maneviSirasi(ESIT_OLMAYAN).length, 3 + 2 + 1 + 4);
   // Aynı girdi her zaman aynı diziyi verir (rastgelelik ve gün bağımlılığı yok).
   assert.deepEqual(kimlikler(slaytListesi(ESIT_OLMAYAN, 'ana', '2026-09-27')), SIRA);
   assert.deepEqual(kimlikler(slaytListesi(ESIT_OLMAYAN, 'ana', '2027-01-05')), SIRA);
+});
+
+test('manevi dizi: girdideki liste sırası ve kimlik sırası dizinin sırasını değiştirmez (toplam sıra, kararlılığa bağlı değil)', () => {
+  // Sıralama kararlı olmayan bir motorda da aynı çıksın diye karşılaştırıcı tam bir sıradır: ters çevrilmiş kopyada
+  // listeler kendi içinde ters, ama anahtarlar (i + 0,5) / L'ye göre dizildiği için çeşitlerin yerleşimi aynıdır.
+  const tersi = { ...ESIT_OLMAYAN, ayetler: [...ESIT_OLMAYAN.ayetler].reverse(), hadisler: [...ESIT_OLMAYAN.hadisler].reverse(), kartlar: [...ESIT_OLMAYAN.kartlar].reverse() };
+  assert.deepEqual(maneviSirasi(tersi).map((x) => x.tur === 'soz' ? 'kart' : x.tur), maneviSirasi(ESIT_OLMAYAN).map((x) => x.tur === 'soz' ? 'kart' : x.tur));
+  for (let i = 0; i < 5; i++) assert.deepEqual(kimlikler(maneviSirasi(ESIT_OLMAYAN)), SIRA);
 });
 
 test('manevi dizi: tek çeşitli girdi, eksik dualar/kartlar (eski akış) ve boş girdi', () => {
@@ -328,7 +349,7 @@ test('manevi dizi: tek çeşitli girdi, eksik dualar/kartlar (eski akış) ve bo
 
 test('manevi slaytın imleci çeşit + kimliktir; tema kartı çeşidi ne olursa olsun «kart» sayılır; duyurunun imleci yoktur', () => {
   const s = slaytListesi({ duyurular: [DU('du')], ayetler: [AYET], hadisler: [HADIS], dualar: [DUA], kartlar: [{ cesit: 'ayet', tema: 'sabir', oge: { ...AYET, id: 'ka' } }, KART(1)] }, 'ana', '2026-09-27');
-  assert.deepEqual(s.map((x) => x.imlec ? x.imlec.tur + ':' + x.imlec.id : '-'), ['-', 'ayet:a1', 'hadis:h1', 'dua:d1', 'kart:ka', 'kart:k1']);
+  assert.deepEqual(s.map((x) => x.imlec ? x.imlec.tur + ':' + x.imlec.id : '-'), ['-', 'kart:ka', 'ayet:a1', 'hadis:h1', 'dua:d1', 'kart:k1'] /* kartlar 1/4 ve 3/4, öbürleri 1/2 */);
 });
 
 test('kimlik çakışması: ayet a1 ile aynı kimlikli tema kartı ayrı öğelerdir, imleç çeşitle birlikte aranır', () => {
@@ -351,12 +372,12 @@ test('tema kartının çeşidi slayt türü olur; tema slayta taşınır, okuma 
 
 test('tur hedef süreyi aşarsa dizi turlara dilimlenir; her tur imlecin ardından başlar, duyuru her turda kalır', () => {
   const girdi = { ...ESIT_OLMAYAN, duyurular: [DU('du')] };
-  // Duyuru 10 sn; manevi 10 × 10 sn = 100 sn, hedefin kalanı 30 sn → turda 3 manevi slayt.
+  // Duyuru 10 sn; manevi 10 × 10 sn = 100 sn, hedefin kalanı 30 sn → turda 3 manevi slayt (dizi: SIRA).
   const tur = { turHedefSn: 40, slayt: ON_SN };
   const kim = (imlec) => kimlikler(slaytListesi(girdi, 'ana', '2026-09-27', tur, { imlec }));
-  assert.deepEqual(kim(null), ['du', 'a0', 'h0', 'd0'], 'imleç yoksa (ve an verilmediyse) baştan');
-  assert.deepEqual(kim({ tur: 'dua', id: 'd0' }), ['du', 'k0', 'a1', 'h1']);
-  assert.deepEqual(kim({ tur: 'hadis', id: 'h1' }), ['du', 'k1', 'a2', 'k2']);
+  assert.deepEqual(kim(null), ['du', 'k0', 'a0', 'h0'], 'imleç yoksa (ve an verilmediyse) baştan');
+  assert.deepEqual(kim({ tur: 'dua', id: 'd0' }), ['du', 'k2', 'h1', 'a2']);
+  assert.deepEqual(kim({ tur: 'hadis', id: 'h1' }), ['du', 'a2', 'k3', 'k0']);
 });
 
 test('imleç turdan tura ilerler: dizinin sonunda başa sarar ve her öğe tam bir kez gösterilir', () => {
@@ -368,20 +389,20 @@ test('imleç turdan tura ilerler: dizinin sonunda başa sarar ve her öğe tam b
     turlar.push(kimlikler(s));
     imlec = s[s.length - 1].imlec;
   }
-  assert.deepEqual(turlar, [['a0', 'h0', 'd0'], ['k0', 'a1', 'h1'], ['k1', 'a2', 'k2'], ['k3', 'a0', 'h0']], '4. tur dizinin sonundan başa sarar');
+  assert.deepEqual(turlar, [['k0', 'a0', 'h0'], ['k1', 'a1', 'd0'], ['k2', 'h1', 'a2'], ['k3', 'k0', 'a0']], '4. tur dizinin sonundan başa sarar');
   assert.deepEqual([].concat(...turlar.slice(0, 3)).concat(turlar[3][0]), SIRA, 'ilk üç tur + dördüncünün ilk öğesi = dizinin tamamı, tekrarsız');
 });
 
 test('imleçteki öğe dizinin son öğesiyse sıradaki tur baştan başlar', () => {
   const s = slaytListesi(ESIT_OLMAYAN, 'ana', '2026-09-27', { turHedefSn: 30, slayt: ON_SN }, { imlec: { tur: 'kart', id: 'k3' } });
-  assert.deepEqual(kimlikler(s), ['a0', 'h0', 'd0']);
+  assert.deepEqual(kimlikler(s), ['k0', 'a0', 'h0']);
 });
 
 test('sığmadığı için atlanan öğe de geçilmiş sayılır: imleç onda olsa bile tur onun ardından sürer', () => {
   // main.ts sığmayan slaytın imlecini de ilerletir; slaytListesi imleçteki öğeyi bir daha göstermez.
   const s = slaytListesi(ESIT_OLMAYAN, 'ana', '2026-09-27', { turHedefSn: 30, slayt: ON_SN }, { imlec: { tur: 'dua', id: 'd0' } });
   assert.equal(kimlikler(s).indexOf('d0'), -1);
-  assert.deepEqual(kimlikler(s), ['k0', 'a1', 'h1']);
+  assert.deepEqual(kimlikler(s), ['k2', 'h1', 'a2']);
 });
 
 test('imleç yoksa ya da dizide değilse zamana bağlı deterministik başlangıç; yeniden yükleme her seferinde 0’dan başlamaz', () => {
@@ -398,9 +419,9 @@ test('imleç yoksa ya da dizide değilse zamana bağlı deterministik başlangı
   assert.deepEqual(kim({ imlec: { tur: 'ayet', id: 'yok-artik' }, simdiMs: 7 * BIR_TUR }), yedek);
   assert.deepEqual(kim({ imlec: null, simdiMs: 7 * BIR_TUR }), yedek);
   // Dizide bulunan imleç, yedek anı olsa bile ağır basar.
-  assert.deepEqual(kim({ imlec: { tur: 'dua', id: 'd0' }, simdiMs: 7 * BIR_TUR }), ['k0', 'a1', 'h1']);
+  assert.deepEqual(kim({ imlec: { tur: 'dua', id: 'd0' }, simdiMs: 7 * BIR_TUR }), ['k2', 'h1', 'a2']);
   // Bozuk an ya da an yoksa 0.
-  for (const bozuk of [undefined, NaN, Infinity]) assert.deepEqual(kim({ simdiMs: bozuk }), ['a0', 'h0', 'd0']);
+  for (const bozuk of [undefined, NaN, Infinity]) assert.deepEqual(kim({ simdiMs: bozuk }), ['k0', 'a0', 'h0']);
 });
 
 test('tur hedefe sığıyorsa dizinin tamamı baştan gösterilir; imleç ve an yok sayılır, ayar yoksa ya da bozuksa da bütün gösterilir', () => {
@@ -511,4 +532,46 @@ test('sunucuSaatiCoz: 2100 ve sonrası null verir', () => {
   assert.equal(sunucuSaatiCoz('Sat, 01 Jan 2100 00:00:00 GMT'), null);
   assert.equal(sunucuSaatiCoz('Mon, 01 Jan 2101 00:00:00 GMT'), null);
   assert.ok(sunucuSaatiCoz('Thu, 31 Dec 2099 23:59:59 GMT') !== null);
+});
+
+/* Gerçek veriyle tam dolaşım (6 Aralık 2026): metinler baştan sona karışık döner. Eski yerleşimde ayet/dua 40,
+   hadis 35 öğede biter, ardından ~275 kart art arda gelirdi (bir saatten uzun yalnız söz kartı). */
+test('gerçek veri: bir tam dolaşımda her manevi öğe tam bir kez görülür (imleçle tur tur)', () => {
+  const ic = gercekIcerik();
+  const r = dolasimSimule({ turHedefSn: 225, slayt: AYAR }, 1, ic);
+  const beklenen = ic.ayetler.length + ic.hadisler.length + ic.dualar.length + ic.kartlar.length;
+  assert.equal(r.toplam, beklenen);
+  assert.equal(r.dizi.length, beklenen);
+  const anahtarlar = r.dizi.map((x) => x.tur + ':' + x.id);
+  assert.equal(new Set(anahtarlar).size, beklenen, 'tekrar yok');
+  const dizi = maneviSirasi({ duyurular: [], ayetler: ic.ayetler, hadisler: ic.hadisler, dualar: ic.dualar, kartlar: ic.kartlar }).map((x) => x.imlec.tur + ':' + x.imlec.id);
+  assert.deepEqual(anahtarlar, dizi, 'imleçli turlar dizinin sırasını izler');
+});
+
+test('gerçek veri: her listenin kaynak sırası korunur', () => {
+  const ic = gercekIcerik();
+  const s = maneviSirasi({ duyurular: [], ayetler: ic.ayetler, hadisler: ic.hadisler, dualar: ic.dualar, kartlar: ic.kartlar });
+  const kaynak = { ayet: ic.ayetler, hadis: ic.hadisler, dua: ic.dualar, kart: ic.kartlar };
+  for (const t of Object.keys(kaynak)) assert.deepEqual(s.filter((x) => x.imlec.tur === t).map((x) => x.imlec.id), kaynak[t].map((x) => (t === 'kart' ? x.oge.id : x.id)), t);
+});
+
+test('gerçek veri: aynı kaynaktan ardışık en uzun seri küçük; çeşitler baştan sona dağılır; sonuç belirleyicidir', () => {
+  const ic = gercekIcerik();
+  const girdi = { duyurular: [], ayetler: ic.ayetler, hadisler: ic.hadisler, dualar: ic.dualar, kartlar: ic.kartlar };
+  const s = maneviSirasi(girdi);
+  const imlecler = s.map((x) => x.imlec);
+  // Kartlar öğelerin ~%73'ü: art arda birkaç kart doğaldır. Üç kısa liste (ayet 40, dua 40, hadis 35) dizide eşit
+  // aralıklı durur; en geniş boşluk ~ 429 / 40 ≈ 10,7 öğenin hadis/ayet/dua yerleşimiyle kesiştiği yerde en çok 8 kart verir.
+  // Eski yerleşimde bu sayı 275'ti; 8, orantılı karışımın matematiksel sınırı içinde kalır.
+  assert.ok(enUzunSeri(imlecler, 'kart').uzunluk <= 8, 'kart serisi ' + enUzunSeri(imlecler, 'kart').uzunluk);
+  for (const t of ['ayet', 'hadis', 'dua']) assert.equal(enUzunSeri(imlecler, t).uzunluk, 1, t + ' art arda gelmez');
+  // Dağılım: dizi ikiye bölününce her yarıda her çeşit var (ayet/hadis/dua başa yığılmaz).
+  const yari = Math.floor(imlecler.length / 2);
+  for (const t of ['ayet', 'hadis', 'dua', 'kart']) {
+    const ilk = imlecler.slice(0, yari).filter((x) => x.tur === t).length;
+    const son = imlecler.slice(yari).filter((x) => x.tur === t).length;
+    assert.ok(Math.abs(ilk - son) <= 1, `${t}: ilk yarı ${ilk}, ikinci yarı ${son}`);
+  }
+  // Belirleyicilik: aynı girdi, ters sırada kurulan ikinci çağrı da dahil, aynı diziyi verir.
+  assert.deepEqual(maneviSirasi(girdi).map((x) => x.imlec.tur + x.imlec.id), s.map((x) => x.imlec.tur + x.imlec.id));
 });

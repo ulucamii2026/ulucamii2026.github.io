@@ -148,7 +148,7 @@ export interface SlaytGirdisi {
 }
 
 /** Bir turun hedef süresi, sn (ekran.yaml → turHedefSn). Akışta yoksa (önbellekteki eski akış) bu kullanılır. */
-export const TUR_HEDEF_SN = 150;
+export const TUR_HEDEF_SN = 225;
 export interface TurAyari { turHedefSn: number; slayt: SlaytAyari }
 
 const uz = (...parcalar: (string | undefined)[]): number => {
@@ -236,17 +236,28 @@ function kartSlayti(k: EkranKart): Slayt {
   }
 }
 
-/** Bütün manevi öğeler tek dizide: çeşitler arasında dönülür (ayet, hadis, dua, tema kartı, ayet, …); kısa liste
- *  bitince dönüş kalan listelerle sürer. Her listenin kendi (kaynak) sırası korunur, dizi hep aynı girdiden aynı çıkar. */
+/** Bütün manevi öğeler tek dizide, listelerin uzunluğuyla orantılı (eşit aralıklı) karışımla: L uzunluklu bir listenin
+ *  i. öğesi (i + 0,5) / L anahtarını alır; öğeler anahtara göre dizilir, eşitlikte liste sırası (ayet, hadis, dua, kart),
+ *  sonra öğe sırası bozmaz. Böylece kısa listeler (ayet, hadis, dua) dizinin başında kümelenmez, uzun liste (kartlar)
+ *  sonda tek başına kalmaz: bütün dolaşım boyunca çeşitler birbirine karışır. Her listenin kendi (kaynak) sırası korunur;
+ *  aynı girdiden hep aynı dizi çıkar. Karşılaştırma tamsayıyla yapılır ((2i + 1) / 2L → çapraz çarpım): kayan nokta
+ *  yuvarlaması yok, sıralama tam bir sıradır (Chromium 70'te sort kararlılığına güvenilmez). */
 export function maneviSirasi(girdi: SlaytGirdisi): Slayt[] {
   const ayetler = girdi.ayetler, hadisler = girdi.hadisler, dualar = girdi.dualar || [], kartlar = girdi.kartlar || [];
+  const uzunluk = [ayetler.length, hadisler.length, dualar.length, kartlar.length];
+  const adaylar: { liste: number; sira: number }[] = [];
+  for (let l = 0; l < uzunluk.length; l++) for (let i = 0; i < uzunluk[l]; i++) adaylar.push({ liste: l, sira: i });
+  adaylar.sort((x, y) => {
+    const fark = (2 * x.sira + 1) * uzunluk[y.liste] - (2 * y.sira + 1) * uzunluk[x.liste];
+    return fark !== 0 ? fark : x.liste !== y.liste ? x.liste - y.liste : x.sira - y.sira;
+  });
   const dizi: Slayt[] = [];
-  const en = Math.max(ayetler.length, hadisler.length, dualar.length, kartlar.length);
-  for (let i = 0; i < en; i++) {
-    if (i < ayetler.length) dizi.push({ tur: 'ayet', oge: ayetler[i], karakter: enUzun(ayetler[i]), imlec: { tur: 'ayet', id: ayetler[i].id } });
-    if (i < hadisler.length) dizi.push({ tur: 'hadis', oge: hadisler[i], karakter: enUzun(hadisler[i]), imlec: { tur: 'hadis', id: hadisler[i].id } });
-    if (i < dualar.length) dizi.push({ tur: 'dua', oge: dualar[i], karakter: enUzun(dualar[i]), imlec: { tur: 'dua', id: dualar[i].id } });
-    if (i < kartlar.length) dizi.push(kartSlayti(kartlar[i]));
+  for (const a of adaylar) {
+    const i = a.sira;
+    if (a.liste === 0) dizi.push({ tur: 'ayet', oge: ayetler[i], karakter: enUzun(ayetler[i]), imlec: { tur: 'ayet', id: ayetler[i].id } });
+    else if (a.liste === 1) dizi.push({ tur: 'hadis', oge: hadisler[i], karakter: enUzun(hadisler[i]), imlec: { tur: 'hadis', id: hadisler[i].id } });
+    else if (a.liste === 2) dizi.push({ tur: 'dua', oge: dualar[i], karakter: enUzun(dualar[i]), imlec: { tur: 'dua', id: dualar[i].id } });
+    else dizi.push(kartSlayti(kartlar[i]));
   }
   return dizi;
 }

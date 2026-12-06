@@ -1,8 +1,9 @@
 # Cami ekranı ayarları — İçerik Yönetimi → Site Ayarları → Cami ekranı (27 Eylül 2026).
 # Slayt süresi = tabanSn + karakterSn × karakter sayısı; enAzSn ile enCokSn arasında tutulur.
 # Tur: duyurular her turda gösterilir; ardından bütün ayet, hadis, dua ve tema kartları tek dizide sırayla gösterilir.
-# Dizi çeşitler arasında dönerek ilerler (ayet, hadis, dua, kart, …); bir tur turHedefSn saniyeyi aşarsa dizinin
-# sıradaki öğeleri gösterilir ve sonraki tur kaldığı yerden sürer.
+# Dizi, listelerin uzunluğuyla orantılı eşit aralıklı karışımdır (ayet, hadis, dua ve kartlar baştan sona karışık);
+# bir tur turHedefSn saniyeyi aşarsa dizinin sıradaki öğeleri gösterilir ve sonraki tur kaldığı yerden sürer.
+# Metinler (âyet, hadis, dua, söz) 1,5 kat uzun kalır: 12 / 0,075 / 15 / 45; tur hedefi de aynı oranda 225 sn (6 Aralık 2026).
 # Gece (kutudaki uygulama uygular):
 #   Yeni kural: ekran kapanmaSaati'ne (23:00) kadar açık kalır. O saatte yatsıdan beri yatsiSonrasiEnAzDk (60 dk)
 #   geçmediyse gecKapanmaSaati'ne (24:00 = gece yarısı) kadar açık kalır. İmsaktan acilmaDk önce açılır.
@@ -10,10 +11,10 @@
 #   varsa yeni uygulama onu yok sayar.
 ekran:
   slayt:
-    tabanSn: 8
-    karakterSn: 0.05
-    enAzSn: 10
-    enCokSn: 30
+    tabanSn: 12
+    karakterSn: 0.075
+    enAzSn: 15
+    enCokSn: 45
   gece:
     kapanmaDk: 60
     acilmaDk: 30
@@ -21,4 +22,4 @@ ekran:
     gecKapanmaSaati: "24:00"
     yatsiSonrasiEnAzDk: 60
   duyuruVarsayilanGun: 30
-  turHedefSn: 150
+  turHedefSn: 225

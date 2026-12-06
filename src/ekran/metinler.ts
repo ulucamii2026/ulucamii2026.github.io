@@ -3,7 +3,7 @@ import type { TemaId } from '../lib/ekran/icerik.ts';
 /** Ekrana özgü iki dilli sabit metinler. Vakit adları site sözlüğünden gelir (src/i18n/ui.ts → sayfa verisi);
  *  sayfa verisi bozuksa aşağıdaki VAKIT_ADLARI kullanılır. */
 export const METIN = {
-  // Her gün bütün ayet, hadis ve dualar sırayla gösterilir (secim.ts → maneviSirasi): başlıkta «Günün …» yok.
+  // Bütün ayet, hadis, dua ve kartlar orantılı karışık sırayla gösterilir (secim.ts → maneviSirasi): başlıkta «Günün …» yok.
   ayet: { tr: 'Âyet-i Kerîme', fr: 'Verset du Coran' },
   hadis: { tr: 'Hadîs-i Şerîf', fr: 'Hadith' },
   dua: { tr: 'Dua', fr: 'Invocation' },

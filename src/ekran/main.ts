@@ -208,7 +208,7 @@ async function akisDongusu(): Promise<void> {
    Sayfa aylarca yeniden yüklenmeden açık kalır: burada çıkan tek bir istisna (ör. `referans` alanı eksik
    bir CMS kaydı) turu asla sonsuza dek durdurmasın diye hiçbir zaman çağırana fırlatılmaz; her koşulda
    (başarı ya da hata) bir sonraki slayt zamanlanır. */
-const VARSAYILAN_SLAYT: SlaytAyari = { tabanSn: 8, karakterSn: 0.05, enAzSn: 10, enCokSn: 30 };
+const VARSAYILAN_SLAYT: SlaytAyari = { tabanSn: 12, karakterSn: 0.075, enAzSn: 15, enCokSn: 45 };
 let tur: Slayt[] = [];
 let sira = 0;
 let slaytBasladi = false;
