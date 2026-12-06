@@ -24,6 +24,8 @@ import { vakitIlerlemesi } from '../lib/ekran/ilerleme.ts';
 import { tamGorselGoster, tamGorselSuresiSn } from '../lib/ekran/tamGorsel.ts';
 import { tamGorselAc, tamGorselAcikMi, tamGorselKapat, tamUstYaz, YUKLEME_SINIRI_MS } from './tamgorsel.ts';
 import { kuralYildiziKur } from './yildiz.ts';
+import { bilgiMenuKur } from './bilgi-menu.ts';
+import { menuGorunsunMu, siradakiAnahtari, vakitGirdiMi } from '../lib/ekran/bilgi.ts';
 
 interface SayfaVerisi {
   cami: { tr: string; fr: string };
@@ -110,6 +112,25 @@ const veri: EkranVerisi = { vakit: null, akis: null, icerik: null };
 /** Kabuktan itilen duyurular (src/ekran/kabuk.ts, window.UluKabukAl). Kabuk yoksa hiç dolmaz: sayfa bugünkü gibi çalışır. */
 const kabuk: KabukDurumu = { rev: -1, duyurular: [] };
 let ilkTazelemeBitti = false;
+/** Dokunmatik bilgi menüsü (src/ekran/bilgi-menu.ts): yalnız dokunmatik kioskta kurulur; TV'lerde hiçbir düğüm eklenmez. Slayt turundan
+ *  ve saat/vakit döngüsünden bağımsızdır, yalnız onların verisini okur (menü açıkken sayfa nöbetçisi ve slayt döngüsü aynen sürer). */
+const bilgiMenusu = menuGorunsunMu({
+  dokunmaNoktasi: navigator.maxTouchPoints || 0,
+  kabaIsaretci: typeof window.matchMedia === 'function' && window.matchMedia('(any-pointer: coarse)').matches,
+  dokunmaParametresi: parametre.get('dokunma') === '1',
+  kisiselKip: dokunmatik,
+}) ? bilgiMenuKur(ekran, {
+  ekranId,
+  gunler: () => (veri.vakit ? veri.vakit.gunler : null),
+  duyurular: () => birlesikDuyurular(veri.akis, kabuk.duyurular),
+  bugun: () => turGunu(new Date(), sonSunucuSaati()),
+  saatGecerli: () => saatGecerliMi(new Date(), sonSunucuSaati()),
+  cumaSaati: sayfa.cumaSaati || '',
+  vakitAdlari: sayfa.vakit,
+  akisDerleme: () => (veri.akis ? veri.akis.derleme : undefined),
+}) : null;
+/** Önceki sıradaki vakit anahtarı: değişince bir vakit girmiştir ve açık menü kapanır (yalnız Diyanet verisinin karşılaştırması). */
+let oncekiSiradaki: string | null = null;
 const TARIH_TR = new Intl.DateTimeFormat('tr-TR', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const TARIH_FR = new Intl.DateTimeFormat('fr-BE', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const iki = (n: number): string => (n < 10 ? '0' : '') + n;
@@ -156,6 +177,9 @@ function dakikalik(simdi: Date): void {
     yaz('hicri-tr', gun ? gun.hicri : '');
     yaz('hicri-fr', gun ? hicriCevir(gun.hicri, 'fr') : '');
     const gorunum = gecerli && veri.vakit ? vakitGorunumu(veri.vakit.gunler, simdi) : null;
+    const siradakiAnahtar = siradakiAnahtari(gorunum);
+    if (bilgiMenusu && vakitGirdiMi(oncekiSiradaki, siradakiAnahtar)) bilgiMenusu.kapat('vakit');
+    if (siradakiAnahtar !== null) oncekiSiradaki = siradakiAnahtar;
     const kok = alan('vakitler');
     if (kok && (veri.vakit || ilkTazelemeBitti)) {
       const cumaliydi = kok.classList.contains('cumali');

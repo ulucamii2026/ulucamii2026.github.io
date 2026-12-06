@@ -1,0 +1,452 @@
+/**
+ * Dokunmatik bilgi menüsü (yalnız dokunmatik kiosk; src/lib/ekran/bilgi.ts → menuGorunsunMu). Sağ altta, geri sayım
+ * satırının yanında «Bilgi · Infos» düğmesi ve düğmeye basınca ekranı kaplayan, yedi büyük kutulu panel çizer. Her şey #ekran'ın İÇİNE ve
+ * betikle eklenir: dokunmatiği olmayan TV'lerde tek bir ek düğüm bile oluşmaz. Panel yalnız üste biner; slayt, vakit tablosu
+ * ve saat çalışmaya devam eder (sayfa nöbetçisi menüyü açık görmez).
+ *
+ * Kapanış: Kapat düğmesi · 60 sn dokunulmama · bir vakit girince (main.ts → vakitGirdi) · ezan/vakit animasyonu katmanı
+ * (#ekran[data-ezan="var"]) · kişisel görünüm hiç menü kurmaz.
+ * Metinler textContent ile yazılır; yalnız derlemenin ürettiği karekod SVG'si (bilgi.ts → svgGuvenliMi) innerHTML ile girer.
+ * Chromium 70: `gap`, `inset`, `min()/max()/clamp()` yok; geçersiz kılmalar CSS'te (ekran.css → .bilgi-*, .bm-*).
+ */
+import { hicriCevir } from '../i18n/hicri.ts';
+import { TZ, type Gun } from '../lib/namaz.ts';
+import { aktifMi, hedefUygunMu } from '../lib/ekran/secim.ts';
+import type { EkranDuyuru, EkranId } from '../lib/ekran/akis.ts';
+import { BOSTA_KAPANMA_MS, bilgiGecerli, haftalikGunler, yaklasanDiniGunler, TABLO_VAKITLERI, type BilgiGovdesi } from '../lib/ekran/bilgi.ts';
+import { el } from './gorunum.ts';
+import { METIN, VAKIT_ADLARI } from './metinler.ts';
+
+export interface MenuBaglami {
+  ekranId: EkranId;
+  /** Diyanet günleri (veri.vakit.gunler) ya da henüz yok. */
+  gunler: () => Gun[] | null;
+  /** Duyuru listesi (kabuk + akış, main.ts → birlesikDuyurular); süzme burada yapılır. */
+  duyurular: () => EkranDuyuru[];
+  /** Takvim günü (YYYY-MM-DD, Brüksel) ve saatin güvenilirliği (main.ts → turGunu, saatGecerliMi). */
+  bugun: () => string;
+  saatGecerli: () => boolean;
+  /** Sitedeki sabit Cuma namazı saati ya da boş. */
+  cumaSaati: string;
+  /** Vakit adları (TR/FR); sayfa verisinden ya da metinler.ts'ten. */
+  vakitAdlari: Record<'tr' | 'fr', Record<string, string>>;
+  /** Duyuru akışının derleme damgası: değişince bilgi.json yeniden okunur. */
+  akisDerleme: () => string | undefined;
+}
+
+export interface BilgiMenusu {
+  /** Menü açıksa kapatır (neden yalnız teşhis içindir). */
+  kapat: (neden: string) => void;
+  acikMi: () => boolean;
+}
+
+type SayfaId = 'ana' | 'vakit' | 'duyuru' | 'din' | 'bagis' | 'kare' | 'vaaz' | 'iletisim';
+
+const FR = (e: HTMLElement): HTMLElement => { e.setAttribute('lang', 'fr'); return e; };
+const iki = (tr: string, fr: string, sinif = ''): HTMLElement => {
+  const k = el('div', sinif);
+  k.appendChild(el('b', 'tr', tr));
+  k.appendChild(FR(el('span', 'fr', fr)));
+  return k;
+};
+
+/** Çizgi simgeleri (sabit SVG; insan yüzü/figürü ve kalp yok). */
+const S = (yol: string): string => '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + yol + '</svg>';
+const SIMGE: Record<string, string> = {
+  vakit: S('<circle cx="24" cy="24" r="17"/><path d="M24 12v12l8 5"/>'),
+  duyuru: S('<path d="M8 19v10h8l16 9V10l-16 9z"/><path d="M38 18c2 2 2 10 0 12"/>'),
+  din: S('<path d="M31 7a17 17 0 1 0 10 28A14 14 0 0 1 31 7z"/><path d="M36 10l1.5 3.5L41 15l-3.5 1.5L36 20l-1.5-3.5L31 15l3.5-1.5z"/>'),
+  bagis: S('<ellipse cx="24" cy="13" rx="14" ry="6"/><path d="M10 13v10c0 3.3 6.3 6 14 6s14-2.7 14-6V13"/><path d="M10 23v10c0 3.3 6.3 6 14 6s14-2.7 14-6V23"/>'),
+  kare: S('<rect x="6" y="6" width="14" height="14" rx="2"/><rect x="28" y="6" width="14" height="14" rx="2"/><rect x="6" y="28" width="14" height="14" rx="2"/><path d="M28 28h5v5h-5zM37 28h5M28 38h5M37 37h5v5h-5z"/>'),
+  vaaz: S('<path d="M24 12c-4-3-10-4-16-3v26c6-1 12 0 16 3 4-3 10-4 16-3V9c-6-1-12 0-16 3z"/><path d="M24 12v26"/>'),
+  iletisim: S('<rect x="6" y="11" width="36" height="26" rx="3"/><path d="M7 14l17 13 17-13"/>'),
+  geri: S('<path d="M30 10L16 24l14 14"/>'),
+  kapat: S('<path d="M12 12l24 24M36 12L12 36"/>'),
+  bilgi: S('<circle cx="24" cy="24" r="18"/><path d="M24 22v12M24 14.5v.5"/>'),
+};
+const simgeEkle = (k: HTMLElement, ad: string): void => {
+  const s = el('span', 'bm-simge');
+  s.innerHTML = SIMGE[ad];
+  k.appendChild(s);
+};
+
+const KUTULAR: Array<{ id: Exclude<SayfaId, 'ana'>; tr: string; fr: string }> = [
+  { id: 'vakit', tr: 'Haftalık vakit tablosu', fr: 'Horaires de la semaine' },
+  { id: 'duyuru', tr: 'Duyurular', fr: 'Annonces' },
+  { id: 'din', tr: 'Dinî günler', fr: 'Jours religieux' },
+  { id: 'bagis', tr: 'Bağış', fr: 'Faire un don' },
+  { id: 'kare', tr: 'Karekodlar', fr: 'Codes QR' },
+  { id: 'vaaz', tr: 'Cuma vaazı', fr: 'Prédication' },
+  { id: 'iletisim', tr: 'İletişim', fr: 'Contact' },
+];
+
+const YOK = { tr: 'Bilgi şu an alınamıyor', fr: 'Information indisponible pour le moment' };
+
+const bicim = (dil: string, sec: Intl.DateTimeFormatOptions): Intl.DateTimeFormat => new Intl.DateTimeFormat(dil, { timeZone: TZ, ...sec });
+const GUN_UZUN = { tr: bicim('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), fr: bicim('fr-BE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) };
+const TARIH_UZUN = { tr: bicim('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }), fr: bicim('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' }) };
+const HAFTA_KISA = { tr: bicim('tr-TR', { weekday: 'short' }), fr: bicim('fr-BE', { weekday: 'short' }) };
+const GUN_SAYI = bicim('en-GB', { day: 'numeric' });
+const gunNesnesi = (tarih: string): Date => new Date(tarih + 'T12:00:00Z');
+
+export function bilgiMenuKur(ekran: HTMLElement, b: MenuBaglami): BilgiMenusu {
+  let bilgi: BilgiGovdesi | null = null;
+  let bilgiAlinan: string | undefined;
+  let bilgiAni = -Infinity;
+  let bilgiBekliyor = false;
+  let acik = false;
+  let sayfa: SayfaId = 'ana';
+  let duyuruNo = -1;
+  let bostaZamanlayici: ReturnType<typeof setTimeout> | undefined;
+
+  /* ---- iskelet: düğme (sağ altta, geri sayım satırının yanında; ekran.css → .bilgi-serit) ve panel ---- */
+  const serit = el('div', 'bilgi-serit');
+  const dugme = el('button', 'bilgi-dugme');
+  dugme.setAttribute('type', 'button');
+  dugme.setAttribute('aria-haspopup', 'dialog');
+  dugme.setAttribute('aria-label', 'Bilgi · Infos');
+  simgeEkle(dugme, 'bilgi');
+  dugme.appendChild(el('span', 'tr', 'Bilgi'));
+  dugme.appendChild(el('span', 'ayrac', '\u00a0·\u00a0'));
+  dugme.appendChild(FR(el('span', 'fr', 'Infos')));
+  serit.appendChild(dugme);
+  const vakitler = ekran.querySelector('[data-alan="vakitler"]');
+  ekran.insertBefore(serit, vakitler);
+  ekran.setAttribute('data-bilgi', 'var');
+
+  const panel = el('div', 'bilgi-menu');
+  panel.hidden = true;
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-modal', 'true');
+  panel.setAttribute('aria-label', 'Bilgi · Infos');
+  const ust = el('div', 'bm-ust');
+  const geri = el('button', 'bm-dugme bm-geri');
+  geri.setAttribute('type', 'button');
+  geri.setAttribute('aria-label', 'Geri · Retour');
+  simgeEkle(geri, 'geri');
+  geri.appendChild(el('span', 'tr', 'Geri'));
+  geri.appendChild(el('span', 'ayrac', '\u00a0·\u00a0'));
+  geri.appendChild(FR(el('span', 'fr', 'Retour')));
+  const kapat = el('button', 'bm-dugme bm-kapat');
+  kapat.setAttribute('type', 'button');
+  kapat.setAttribute('aria-label', 'Kapat · Fermer');
+  kapat.appendChild(el('span', 'tr', 'Kapat'));
+  kapat.appendChild(el('span', 'ayrac', '\u00a0·\u00a0'));
+  kapat.appendChild(FR(el('span', 'fr', 'Fermer')));
+  simgeEkle(kapat, 'kapat');
+  ust.appendChild(geri);
+  ust.appendChild(kapat);
+  const baslik = el('h2', 'bm-baslik');
+  const govde = el('div', 'bm-govde');
+  panel.appendChild(ust);
+  panel.appendChild(baslik);
+  panel.appendChild(govde);
+  ekran.appendChild(panel);
+
+  /* ---- veri ---- */
+  function bilgiGetir(): void {
+    if (bilgiBekliyor) return;
+    bilgiBekliyor = true;
+    bilgiAni = performance.now();
+    const denetim = new AbortController();
+    const zamanlayici = setTimeout(() => denetim.abort(), 30_000);
+    const derleme = b.akisDerleme();
+    fetch('/ekran/bilgi.json', { cache: 'no-cache', signal: denetim.signal })
+      .then((y) => (y.ok ? y.json() : null))
+      .then((x: unknown) => {
+        if (bilgiGecerli(x)) { bilgi = x; bilgiAlinan = derleme; if (acik) goster(sayfa, duyuruNo); } // bozuk yanıt son sağlam veriyi silmez
+      })
+      .catch(() => undefined)
+      .then(() => { clearTimeout(zamanlayici); bilgiBekliyor = false; });
+  }
+  /** Açılışta bir kez; sonra akış (derleme damgası) değişince ya da veri 10 dakikadan eskiyse menü açılırken. */
+  function bilgiTazeMi(): boolean {
+    return bilgi !== null && bilgiAlinan === b.akisDerleme() && performance.now() - bilgiAni < 10 * 60_000;
+  }
+  bilgiGetir();
+
+  /* ---- sayfa çizimi ---- */
+  const bos = (kok: HTMLElement, m: { tr: string; fr: string }): void => { kok.appendChild(iki(m.tr, m.fr, 'bm-bos')); };
+
+  function anaCiz(kok: HTMLElement): void {
+    const izgara = el('div', 'bm-izgara');
+    for (const k of KUTULAR) {
+      const d = el('button', 'bm-kutu');
+      d.setAttribute('type', 'button');
+      d.setAttribute('data-git', k.id);
+      d.setAttribute('aria-label', k.tr + ' · ' + k.fr);
+      simgeEkle(d, k.id);
+      d.appendChild(el('b', 'tr', k.tr));
+      d.appendChild(FR(el('span', 'fr', k.fr)));
+      izgara.appendChild(d);
+    }
+    kok.appendChild(izgara);
+  }
+
+  function vakitCiz(kok: HTMLElement): void {
+    if (!b.saatGecerli()) return bos(kok, METIN.saatYok);
+    const bugun = b.bugun();
+    const gunler = haftalikGunler(b.gunler(), bugun, 7);
+    if (!gunler.length) return bos(kok, METIN.vakitYok);
+    const ilk = gunler[0].tarih;
+    const son = gunler[gunler.length - 1].tarih;
+    kok.appendChild(iki(TARIH_UZUN.tr.format(gunNesnesi(ilk)) + ' – ' + TARIH_UZUN.tr.format(gunNesnesi(son)), TARIH_UZUN.fr.format(gunNesnesi(ilk)) + ' – ' + TARIH_UZUN.fr.format(gunNesnesi(son)), 'bm-donem'));
+    const tablo = el('table', 'bm-tablo');
+    const bas = el('thead');
+    const sat = el('tr');
+    sat.appendChild(el('th', 'bm-etiket'));
+    for (const g of gunler) {
+      const h = el('th', g.tarih === bugun ? 'bm-gun bugun' : 'bm-gun');
+      h.setAttribute('scope', 'col');
+      const t = gunNesnesi(g.tarih);
+      h.appendChild(el('span', 'tr', HAFTA_KISA.tr.format(t)));
+      h.appendChild(FR(el('span', 'fr', HAFTA_KISA.fr.format(t))));
+      h.appendChild(el('span', 'sayi', GUN_SAYI.format(t)));
+      sat.appendChild(h);
+    }
+    bas.appendChild(sat);
+    tablo.appendChild(bas);
+    const gov = el('tbody');
+    for (const v of TABLO_VAKITLERI) {
+      const s = el('tr');
+      const e = el('th', 'bm-etiket');
+      e.setAttribute('scope', 'row');
+      e.appendChild(el('b', 'tr', b.vakitAdlari.tr[v] || VAKIT_ADLARI.tr[v] || ''));
+      e.appendChild(FR(el('span', 'fr', b.vakitAdlari.fr[v] || VAKIT_ADLARI.fr[v] || '')));
+      s.appendChild(e);
+      for (const g of gunler) s.appendChild(el('td', g.tarih === bugun ? 'bm-saat bugun' : 'bm-saat', g[v]));
+      gov.appendChild(s);
+    }
+    tablo.appendChild(gov);
+    kok.appendChild(tablo);
+    if (b.cumaSaati) {
+      const ad = (dil: 'tr' | 'fr'): string => b.vakitAdlari[dil].cumaUzun || VAKIT_ADLARI[dil].cumaUzun;
+      kok.appendChild(iki(`${ad('tr')} ${b.cumaSaati}`, `${ad('fr')} ${b.cumaSaati}`, 'bm-not'));
+    }
+  }
+
+  const baslikTr = (d: EkranDuyuru): string => (d.tr && d.tr.baslik) || (d.fr && d.fr.baslik) || '';
+  const baslikFr = (d: EkranDuyuru): string => (d.fr && d.fr.baslik) || '';
+  function etkinDuyurular(): EkranDuyuru[] {
+    const bugun = b.bugun();
+    return b.duyurular().filter((d) => aktifMi(d, bugun) && hedefUygunMu(d.hedef, b.ekranId) && baslikTr(d) !== '');
+  }
+
+  function duyuruCiz(kok: HTMLElement): void {
+    const liste = etkinDuyurular();
+    if (!liste.length) return bos(kok, { tr: 'Şu an duyuru yok', fr: 'Aucune annonce pour le moment' });
+    if (duyuruNo >= 0 && duyuruNo < liste.length) {
+      const d = liste[duyuruNo];
+      const kart = el('article', 'bm-duyuru');
+      if (d.gorsel) {
+        const img = el('img', 'bm-afis') as HTMLImageElement;
+        img.alt = '';
+        img.src = d.gorsel;
+        kart.appendChild(img);
+      }
+      const yaz = (m: { baslik: string; metin: string } | undefined, fr: boolean): void => {
+        if (!m) return;
+        const k = el('div', fr ? 'bm-metin' : 'bm-metin');
+        if (fr) k.setAttribute('lang', 'fr');
+        k.appendChild(el('b', 'bm-d-baslik', m.baslik));
+        if (m.metin) k.appendChild(el('p', '', m.metin));
+        kart.appendChild(k);
+      };
+      yaz(d.tr, false);
+      yaz(d.fr, true);
+      kok.appendChild(kart);
+      return;
+    }
+    const kap = el('div', 'bm-liste');
+    liste.forEach((d, i) => {
+      const s = el('button', 'bm-satir');
+      s.setAttribute('type', 'button');
+      s.setAttribute('data-duyuru', String(i));
+      if (d.gorsel) {
+        const k = el('span', 'bm-kucuk');
+        const img = el('img') as HTMLImageElement;
+        img.alt = '';
+        img.src = d.gorsel;
+        k.appendChild(img);
+        s.appendChild(k);
+      }
+      const m = el('span', 'bm-satir-metin');
+      m.appendChild(el('b', 'tr', baslikTr(d)));
+      if (baslikFr(d)) m.appendChild(FR(el('span', 'fr', baslikFr(d))));
+      s.appendChild(m);
+      kap.appendChild(s);
+    });
+    kok.appendChild(kap);
+  }
+
+  function dinCiz(kok: HTMLElement): void {
+    if (!b.saatGecerli()) return bos(kok, METIN.saatYok);
+    if (!bilgi) return bos(kok, YOK);
+    const liste = yaklasanDiniGunler(bilgi.diniGunler, b.bugun(), 6);
+    if (!liste.length) return bos(kok, { tr: 'Yaklaşan dinî gün yok', fr: 'Aucun jour religieux à venir' });
+    const kap = el('div', 'bm-liste');
+    for (const g of liste) {
+      const s = el('div', g.tur === 'gun' ? 'bm-din' : 'bm-din vurgulu');
+      s.appendChild(el('b', 'tr ad', g.ad.tr));
+      s.appendChild(FR(el('span', 'fr ad', g.ad.fr)));
+      const tarih = (dil: 'tr' | 'fr'): string => {
+        const bic = dil === 'tr' ? GUN_UZUN.tr : GUN_UZUN.fr;
+        const t = g.bitis ? TARIH_UZUN[dil].format(gunNesnesi(g.tarih)) + ' – ' + TARIH_UZUN[dil].format(gunNesnesi(g.bitis)) : bic.format(gunNesnesi(g.tarih));
+        return t + ' · ' + (dil === 'tr' ? g.hicri : hicriCevir(g.hicri, 'fr'));
+      };
+      s.appendChild(el('span', 'tr tarih', tarih('tr')));
+      s.appendChild(FR(el('span', 'fr tarih', tarih('fr'))));
+      kap.appendChild(s);
+    }
+    kok.appendChild(kap);
+  }
+
+  /** Karekod kutusu: beyaz zeminde siyah (gece temasında da taranır); SVG derlemede üretilmiştir ve doğrulanmıştır. */
+  function karekodKutusu(svg: string, sinif: string): HTMLElement {
+    const k = el('div', sinif);
+    k.innerHTML = svg;
+    return k;
+  }
+
+  function bagisCiz(kok: HTMLElement): void {
+    if (!bilgi) return bos(kok, YOK);
+    const g = bilgi.bagis;
+    kok.appendChild(iki('Bankacılık uygulamanızla tarayın', 'Scannez avec votre application bancaire', 'bm-not ortala'));
+    kok.appendChild(karekodKutusu(g.qr, 'bm-qr buyuk'));
+    const satirlar: Array<[string, string, string]> = [['IBAN', 'IBAN', g.iban], ['BIC', 'BIC', g.bic], ['Banka', 'Banque', g.banka], ['Hesap adı', 'Titulaire du compte', g.hesapAdi]];
+    const liste = el('dl', 'bm-bilgi');
+    for (const [tr, fr, deger] of satirlar) {
+      const dt = el('dt');
+      dt.appendChild(el('span', 'tr', tr));
+      dt.appendChild(FR(el('span', 'fr', fr)));
+      liste.appendChild(dt);
+      liste.appendChild(el('dd', '', deger));
+    }
+    kok.appendChild(liste);
+    kok.appendChild(iki('Tutarı bankacılık uygulamanızda siz yazarsınız', 'Vous saisissez le montant dans votre application', 'bm-not ortala'));
+  }
+
+  function kareCiz(kok: HTMLElement): void {
+    if (!bilgi) return bos(kok, YOK);
+    if (!bilgi.karekodlar.length) return bos(kok, { tr: 'Karekod yok', fr: 'Aucun code QR' });
+    const izgara = el('div', 'bm-kareler');
+    for (const k of bilgi.karekodlar) {
+      const kart = el('div', 'bm-kare');
+      kart.appendChild(karekodKutusu(k.qr, 'bm-qr'));
+      kart.appendChild(iki(k.ad.tr, k.ad.fr, 'bm-kare-ad'));
+      izgara.appendChild(kart);
+    }
+    kok.appendChild(izgara);
+  }
+
+  function vaazCiz(kok: HTMLElement): void {
+    if (!bilgi) return bos(kok, YOK);
+    const v = bilgi.vaaz;
+    if (!v) return bos(kok, { tr: 'Vaaz henüz yok', fr: 'Pas encore de prédication' });
+    kok.appendChild(iki('Son Cuma vaazı', 'Dernière prédication du vendredi', 'bm-not ortala'));
+    const kart = el('div', 'bm-vaaz');
+    kart.appendChild(el('b', 'bm-d-baslik tr', v.baslik.tr));
+    if (v.baslik.fr) kart.appendChild(FR(el('span', 'bm-d-baslik fr', v.baslik.fr)));
+    const t = gunNesnesi(v.tarih);
+    kart.appendChild(el('span', 'tr tarih', TARIH_UZUN.tr.format(t)));
+    kart.appendChild(FR(el('span', 'fr tarih', TARIH_UZUN.fr.format(t))));
+    kok.appendChild(kart);
+    kok.appendChild(karekodKutusu(v.qr, 'bm-qr buyuk'));
+    kok.appendChild(iki('Okumak için tarayın', 'Scannez pour lire', 'bm-not ortala'));
+  }
+
+  function iletisimCiz(kok: HTMLElement): void {
+    if (!bilgi) return bos(kok, YOK);
+    const i = bilgi.iletisim;
+    const liste = el('dl', 'bm-bilgi genis');
+    const satir = (tr: string, fr: string, degerler: string[]): void => {
+      const dt = el('dt');
+      dt.appendChild(el('span', 'tr', tr));
+      dt.appendChild(FR(el('span', 'fr', fr)));
+      liste.appendChild(dt);
+      const dd = el('dd');
+      degerler.forEach((d, n) => { if (n) dd.appendChild(el('br')); dd.appendChild(document.createTextNode(d)); });
+      liste.appendChild(dd);
+    };
+    satir('Adres', 'Adresse', i.adres);
+    satir('E-posta', 'E-mail', [i.eposta]);
+    satir('Telefon', 'Téléphone', [i.telefon]);
+    satir('İnternet sitesi', 'Site web', [i.site]);
+    kok.appendChild(liste);
+  }
+
+  const CIZIM: Record<Exclude<SayfaId, 'ana'>, (k: HTMLElement) => void> = { vakit: vakitCiz, duyuru: duyuruCiz, din: dinCiz, bagis: bagisCiz, kare: kareCiz, vaaz: vaazCiz, iletisim: iletisimCiz };
+
+  /** Sayfayı baştan çizer (hata menüyü ve ekranı bozmaz: sayfa yerine «bilgi alınamıyor» yazılır). */
+  function goster(s: SayfaId, duyuru: number): void {
+    sayfa = s;
+    duyuruNo = duyuru;
+    govde.textContent = '';
+    baslik.textContent = '';
+    const kutu = KUTULAR.filter((k) => k.id === s)[0];
+    const detay = s === 'duyuru' && duyuru >= 0;
+    baslik.appendChild(el('b', 'tr', kutu ? kutu.tr : 'Bilgi'));
+    baslik.appendChild(FR(el('span', 'fr', kutu ? kutu.fr : 'Infos')));
+    geri.hidden = s === 'ana';
+    panel.setAttribute('data-sayfa', s + (detay ? '-detay' : ''));
+    try {
+      if (s === 'ana') anaCiz(govde); else CIZIM[s](govde);
+    } catch (hata) {
+      console.error(hata);
+      govde.textContent = '';
+      bos(govde, YOK);
+    }
+    govde.scrollTop = 0;
+  }
+
+  /* ---- açma, kapama, boşta kapanma ---- */
+  function zamanlayiciKur(): void {
+    if (bostaZamanlayici !== undefined) clearTimeout(bostaZamanlayici);
+    bostaZamanlayici = acik ? setTimeout(() => { kapatMenu('bosta'); }, BOSTA_KAPANMA_MS) : undefined;
+  }
+  function ac(): void {
+    // Ezan/vakit katmanı açıkken menü açılmaz (gözlemci yalnız özniteliğin değişimini görür, açık katmanı değil).
+    if (acik || ekran.getAttribute('data-ezan') === 'var') return;
+    acik = true;
+    if (!bilgiTazeMi()) bilgiGetir();
+    goster('ana', -1);
+    panel.hidden = false;
+    ekran.setAttribute('data-menu', 'acik');
+    zamanlayiciKur();
+  }
+  function kapatMenu(_neden: string): void {
+    if (!acik) return;
+    acik = false;
+    panel.hidden = true;
+    govde.textContent = '';
+    ekran.removeAttribute('data-menu');
+    if (bostaZamanlayici !== undefined) clearTimeout(bostaZamanlayici);
+    bostaZamanlayici = undefined;
+  }
+
+  dugme.addEventListener('click', ac);
+  kapat.addEventListener('click', () => kapatMenu('dugme'));
+  geri.addEventListener('click', () => {
+    if (sayfa === 'duyuru' && duyuruNo >= 0) goster('duyuru', -1);
+    else goster('ana', -1);
+    zamanlayiciKur();
+  });
+  panel.addEventListener('click', (e) => {
+    const hedef = e.target instanceof Element ? e.target : null;
+    const kutu = hedef ? hedef.closest('[data-git]') : null;
+    if (kutu) { goster(kutu.getAttribute('data-git') as SayfaId, -1); return; }
+    const satir = hedef ? hedef.closest('[data-duyuru]') : null;
+    if (satir) goster('duyuru', Number(satir.getAttribute('data-duyuru')));
+  });
+  // Her dokunuş, kaydırma ve tuş süreyi sıfırlar (kaydırma kabarcıklanmaz: yakalama evresinde dinlenir).
+  for (const ad of ['touchstart', 'pointerdown', 'mousedown', 'click', 'keydown']) panel.addEventListener(ad, zamanlayiciKur, true);
+  panel.addEventListener('scroll', zamanlayiciKur, true);
+  // Ezan/vakit animasyonu katmanı bağlanınca #ekran[data-ezan="var"] yazar (main.ts → ezanAktif): menü hemen kapanır.
+  try {
+    new MutationObserver(() => { if (ekran.getAttribute('data-ezan') === 'var') kapatMenu('ezan'); }).observe(ekran, { attributes: true, attributeFilter: ['data-ezan'] });
+  } catch (hata) {
+    console.error(hata);
+  }
+
+  return { kapat: kapatMenu, acikMi: () => acik };
+}

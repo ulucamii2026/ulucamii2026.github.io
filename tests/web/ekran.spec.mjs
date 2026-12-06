@@ -11,6 +11,8 @@ import { AHLAK_HADISLERI } from '../../src/lib/hadis-verisi.ts';
 import { TEMA_BASLIGI } from '../../src/ekran/metinler.ts';
 import { diniGunleriAkisa } from '../../src/lib/ekran/diniSerit.ts';
 import { DINI_GUNLER } from '../../src/lib/dinigunler.ts';
+import { parse as parseYaml } from 'yaml';
+import { yaklasanDiniGunler } from '../../src/lib/ekran/bilgi.ts';
 
 /* Cami ekranı (/ekran/, docs/EKRAN-FAZ1-UYGULAMA-PLANI.md). Tuval dikey 1080×1920; kutu yatay sinyal
    verdiğinde ?don=90. Saat page.clock ile kurulur. Testler bilerek New York saat diliminde koşar:
@@ -2110,8 +2112,8 @@ test('içeriği değişmeyen yeni rev ekrandaki slaytı kesmez', async ({ page }
 
 /* Dinî gün şeridi (src/lib/ekran/diniSerit.ts, src/ekran/serit.ts): üst bandın altında, kırmızı çizginin üstünde; saat,
    vakit tablosu ve slayt alanıyla çakışmaz. Akış gerçek Diyanet listesinden (DINI_GUNLER) kurulur; vakitler derleme
-   dosyasından (9–11 Aralık 2026: akşam 16:43). Ekran görüntüleri depo dışına yazılır. */
-const KANDIL_GORSEL = 'D:/cami-panel/calisma/karsilastirma/sonra';
+   dosyasından (9–11 Aralık 2026: akşam 16:43). Ekran görüntüleri yalnız EKRAN_GORSEL_KLASOR verilirse yazılır. */
+const KANDIL_GORSEL = process.env.EKRAN_GORSEL_KLASOR || '';
 const NB = ' ';
 const KANDIL_AKISI = () => ({ ...AKIS([]), diniGunler: diniGunleriAkisa(DINI_GUNLER, '2026-12-06') });
 const kesisir = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
@@ -2160,8 +2162,10 @@ for (const [boyutAdi, boyut, duzen] of [['yatay-1920x1080', { width: 1920, heigh
         // saat metni hâlâ okunur
         await expect(page.locator('[data-alan="saat-sd"]')).toHaveText(/^\d\d:\d\d$/);
         console.log(`[serit ${boyutAdi} ${d.ad}] yükseklik ${Math.round(s.height * 10) / 10}px = ${Math.round((s.height / (tuval.bottom - tuval.top)) * (duzen === 'yatay' ? 100 : 177.78) * 10) / 10}u`);
-        mkdirSync(KANDIL_GORSEL, { recursive: true });
-        await page.screenshot({ path: `${KANDIL_GORSEL}/kandil-${boyutAdi}-${d.ad}.png`, animations: 'disabled' });
+        if (KANDIL_GORSEL) {
+          mkdirSync(KANDIL_GORSEL, { recursive: true });
+          await page.screenshot({ path: resolve(KANDIL_GORSEL, `kandil-${boyutAdi}-${d.ad}.png`), animations: 'disabled' });
+        }
       });
     }
 
@@ -2470,5 +2474,400 @@ test.describe('hareket ve süs', () => {
     const serit = await page.locator('[data-alan="din-serit"]').boundingBox();
     const u = await page.locator('#ekran').evaluate((e) => parseFloat(getComputedStyle(e).getPropertyValue('--u')));
     expect(Math.abs(yildiz.y + yildiz.height / 2 - (serit.y + serit.height - 0.35 * u))).toBeLessThan(2);
+  });
+});
+
+/* Dokunmatik bilgi menüsü (src/ekran/bilgi-menu.ts, src/lib/ekran/bilgi.ts; veri: /ekran/bilgi.json derlemeden gelir, `npm run build`
+   gerekir). Dikey 1080×1920 tuvalde `?dokunma=1` ile (ya da dokunmatik algılama taklidiyle) düğme çıkar; TV'lerde (dokunma yok) hiçbir düğüm
+   eklenmez. Görüntüler EKRAN_GORSEL_KLASOR doğruysa o klasöre yazılır (depoya girmez). */
+test.describe('dokunmatik bilgi menüsü', () => {
+  const SITE = parseYaml(readFileSync(resolve(process.cwd(), 'src/content/ayarlar/site.yaml'), 'utf8')).site;
+  const KUTULAR = ['vakit', 'duyuru', 'din', 'bagis', 'kare', 'vaaz', 'iletisim'];
+  const ZAMAN = () => an(ornek, '12:00');
+
+  async function ac(page, { zaman = ZAMAN(), adres = '/ekran/?dokunma=1', menu = true, vakitBekle = true } = {}) {
+    await page.clock.install({ time: zaman });
+    await page.goto(adres);
+    if (vakitBekle) await expect(page.locator('[data-alan="vakitler"] .vakit').first()).toBeVisible();
+    else await expect(page.locator('[data-alan="cami-tr"]')).toHaveText(/Ulu Camii/);
+    if (menu) {
+      await expect(page.locator('.bilgi-dugme')).toBeVisible();
+      await page.locator('.bilgi-dugme').click();
+      await expect(page.locator('.bilgi-menu')).toBeVisible();
+    }
+  }
+  const sayfaAc = async (page, id) => { await page.locator(`[data-git="${id}"]`).click(); await expect(page.locator('.bilgi-menu')).toHaveAttribute('data-sayfa', new RegExp('^' + id)); };
+
+  /** Menüdeki her yazı ≥ 28 px; dokunma hedefleri ≥ 64 px; hiçbir öğe tuvalden taşmaz ve yatay kaydırma yok. */
+  async function olcuDenetle(page, { dikeyKaydirma = false } = {}) {
+    const sonuc = await page.evaluate(() => {
+      const panel = document.querySelector('.bilgi-menu');
+      const tuval = document.getElementById('ekran').getBoundingClientRect();
+      const kucuk = [];
+      const tasan = [];
+      for (const e of panel.querySelectorAll('*')) {
+        if (e.closest('svg')) continue;
+        const kendiMetni = Array.prototype.some.call(e.childNodes, (n) => n.nodeType === 3 && n.textContent.trim() !== '');
+        const r = e.getBoundingClientRect();
+        if (kendiMetni) {
+          const px = parseFloat(getComputedStyle(e).fontSize);
+          if (px < 28) kucuk.push(e.className + ':' + e.textContent.slice(0, 20) + '=' + px);
+        }
+        if (r.width > 0 && (r.left < tuval.left - 0.5 || r.right > tuval.right + 0.5)) tasan.push('yatay ' + e.className + ' ' + Math.round(r.left) + '..' + Math.round(r.right));
+      }
+      const govde = panel.querySelector('.bm-govde');
+      const hedefler = [];
+      for (const e of panel.querySelectorAll('button')) { const r = e.getBoundingClientRect(); if (r.width === 0 && r.height === 0) continue; if (r.width < 64 || r.height < 64) hedefler.push(e.className + ' ' + Math.round(r.width) + '×' + Math.round(r.height)); }
+      return { kucuk, tasan, hedefler, yatayKaydirma: govde.scrollWidth - govde.clientWidth, dikeyKaydirma: govde.scrollHeight - govde.clientHeight };
+    });
+    expect(sonuc.kucuk, 'yazı ≥ 28 px').toEqual([]);
+    expect(sonuc.tasan, 'tuvalden taşan öğe').toEqual([]);
+    expect(sonuc.hedefler, 'dokunma hedefi ≥ 64 px').toEqual([]);
+    expect(sonuc.yatayKaydirma, 'yatay kaydırma yok').toBeLessThanOrEqual(1);
+    if (!dikeyKaydirma) expect(sonuc.dikeyKaydirma, 'sayfa kaydırmadan sığar').toBeLessThanOrEqual(1);
+  }
+
+  test('düğme sağ altta, geri sayım satırının sağında; vakit satırlarına ve geri sayım yazısına değmez; ≥ 64 px, yazı ≥ 28 px; kapalı hâl görüntüsü', async ({ page }) => {
+    await ac(page, { menu: false });
+    const d = page.locator('.bilgi-dugme');
+    await expect(d).toBeVisible();
+    await expect(d).toHaveText('Bilgi · Infos');
+    const k = await d.boundingBox();
+    const satirlar = await page.locator('[data-alan="vakitler"] .vakit').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().bottom));
+    const yazi = await page.locator('.geri-sayim b').boundingBox();
+    expect(k.height).toBeGreaterThanOrEqual(64);
+    expect(k.width).toBeGreaterThanOrEqual(64);
+    expect(k.x + k.width / 2, 'sağ yarıda').toBeGreaterThan(1080 / 2);
+    expect(k.x + k.width, 'sağ kenara taşmaz').toBeLessThanOrEqual(1080);
+    expect(k.y + k.height, 'ekranın altına taşmaz').toBeLessThanOrEqual(1920);
+    expect(k.y, 'vakit satırlarının altında (hiçbir vakti örtmez)').toBeGreaterThanOrEqual(Math.max(...satirlar) - 0.5);
+    expect(yazi.x + yazi.width, 'geri sayım yazısının alanı düğmeden önce biter').toBeLessThanOrEqual(k.x);
+    expect(await d.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(28);
+    await expect(page.locator('.bilgi-menu')).toBeHidden();
+    await gorselKaydet(page, 'menu-kapali.png');
+  });
+
+  test('TV (dokunmatik yok): düğme ve panel hiç oluşmaz; kişisel kipte dokunma=1 olsa da menü yok; yatay TV aynı', async ({ page }) => {
+    await ac(page, { adres: '/ekran/', menu: false });
+    expect(await page.locator('.bilgi-dugme, .bilgi-serit, .bilgi-menu').count()).toBe(0);
+    expect(await page.locator('#ekran').getAttribute('data-bilgi')).toBeNull();
+    await page.goto('/ekran/?kip=dokunmatik&dokunma=1');
+    await expect(page.locator('[data-alan="vakitler"] .vakit').first()).toBeVisible();
+    expect(await page.locator('.bilgi-dugme, .bilgi-serit, .bilgi-menu').count()).toBe(0);
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto('/ekran/');
+    await expect(page.locator('#ekran')).toHaveAttribute('data-duzen', 'yatay');
+    await expect(page.locator('[data-alan="vakitler"] .vakit').first()).toBeVisible();
+    expect(await page.locator('.bilgi-dugme, .bilgi-serit, .bilgi-menu').count()).toBe(0);
+    expect(await page.locator('#ekran > *').evaluateAll((l) => l.map((e) => e.className))).not.toContain('bilgi-serit');
+  });
+
+  test('düzen: dokunmatik olmayan dikey TV ile dokunmatik kiosk birebir aynı kutular (düğme slayt alanını kısaltmaz)', async ({ page }) => {
+    await ac(page, { adres: '/ekran/', menu: false });
+    const olc = () => page.evaluate(() => ['.ust', '[data-alan="slayt"]', '[data-alan="vakitler"]'].map((a) => { const r = document.querySelector(a).getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; }));
+    const tv = await olc();
+    await page.goto('/ekran/?dokunma=1');
+    await expect(page.locator('.bilgi-dugme')).toBeVisible();
+    expect(await olc()).toEqual(tv);
+  });
+
+  test('dokunmatik algılama: maxTouchPoints ≥ 2 ve (any-pointer: coarse) ile düğme çıkar; tek dokunma noktası ya da ince işaretçiyle çıkmaz', async ({ page }) => {
+    const taklit = (noktalar, kaba) => page.addInitScript(([n, k]) => {
+      Object.defineProperty(navigator, 'maxTouchPoints', { get: () => n });
+      const mm = window.matchMedia.bind(window);
+      window.matchMedia = (q) => (/any-pointer:\s*coarse/.test(q) ? { matches: k, media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return false; } } : mm(q));
+    }, [noktalar, kaba]);
+    await taklit(5, true);
+    await ac(page, { adres: '/ekran/', menu: false });
+    await expect(page.locator('.bilgi-dugme')).toBeVisible();
+    for (const [n, k] of [[1, true], [5, false], [0, false]]) {
+      const sayfa2 = await page.context().newPage();
+      await sayfa2.addInitScript(([nn, kk]) => {
+        Object.defineProperty(navigator, 'maxTouchPoints', { get: () => nn });
+        const mm = window.matchMedia.bind(window);
+        window.matchMedia = (q) => (/any-pointer:\s*coarse/.test(q) ? { matches: kk, media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return false; } } : mm(q));
+      }, [n, k]);
+      await sayfa2.goto('/ekran/');
+      await expect(sayfa2.locator('[data-alan="cami-tr"]')).toHaveText(/Ulu Camii/);
+      expect(await sayfa2.locator('.bilgi-dugme').count(), `maxTouchPoints=${n} coarse=${k}`).toBe(0);
+      await sayfa2.close();
+    }
+  });
+
+  test('ana sayfa: yedi büyük kutu (TR üstte, FR altta), Kapat var, Geri yok; ölçüler', async ({ page }) => {
+    await ac(page);
+    const kutular = page.locator('.bm-kutu');
+    await expect(kutular).toHaveCount(7);
+    const beklenen = [['Haftalık vakit tablosu', 'Horaires de la semaine'], ['Duyurular', 'Annonces'], ['Dinî günler', 'Jours religieux'], ['Bağış', 'Faire un don'], ['Karekodlar', 'Codes QR'], ['Cuma vaazı', 'Prédication'], ['İletişim', 'Contact']];
+    for (let i = 0; i < 7; i++) {
+      await expect(kutular.nth(i).locator('.tr')).toHaveText(beklenen[i][0]);
+      await expect(kutular.nth(i).locator('.fr')).toHaveText(beklenen[i][1]);
+      const tr = await kutular.nth(i).locator('.tr').boundingBox();
+      const fr = await kutular.nth(i).locator('.fr').boundingBox();
+      expect(tr.y, 'TR üstte').toBeLessThan(fr.y);
+      const kb = await kutular.nth(i).boundingBox();
+      expect(kb.height, 'iri kutu').toBeGreaterThan(200);
+    }
+    await expect(page.locator('.bm-kapat')).toHaveText('Kapat · Fermer');
+    await expect(page.locator('.bm-geri')).toBeHidden();
+    await olcuDenetle(page);
+    await gorselKaydet(page, 'menu-ana.png');
+  });
+
+  for (const id of KUTULAR) {
+    test(`kutu «${id}» açılır; Geri ana sayfaya, Kapat menüyü kapatır; ölçüler`, async ({ page }) => {
+      await ac(page);
+      await sayfaAc(page, id);
+      await expect(page.locator('.bm-geri')).toBeVisible();
+      await expect(page.locator('.bm-geri')).toHaveText('Geri · Retour');
+      await expect(page.locator('.bm-kapat')).toHaveText('Kapat · Fermer');
+      await olcuDenetle(page);
+      await gorselKaydet(page, `menu-${id}.png`);
+      await page.locator('.bm-geri').click();
+      await expect(page.locator('.bm-kutu')).toHaveCount(7);
+      await sayfaAc(page, id);
+      await page.locator('.bm-kapat').click();
+      await expect(page.locator('.bilgi-menu')).toBeHidden();
+      await expect(page.locator('.bilgi-dugme')).toBeVisible();
+    });
+  }
+
+  test('haftalık tablo: Diyanet verisinin 7 günü, bugün vurgulu, değerler birebir (hesap yok); eldeki gün azsa olan', async ({ page }) => {
+    await ac(page);
+    await sayfaAc(page, 'vakit');
+    const gunler = kaynak.gunler.filter((g) => g.tarih >= ornek.tarih).slice(0, 7);
+    await expect(page.locator('.bm-gun')).toHaveCount(7);
+    await expect(page.locator('.bm-gun.bugun')).toHaveCount(1);
+    await expect(page.locator('.bm-gun.bugun .sayi')).toHaveText(String(Number(ornek.tarih.slice(8))));
+    expect(await page.locator('.bm-gun.bugun').evaluate((e) => [...e.parentElement.children].indexOf(e))).toBe(1);
+    for (const [v, ad] of [['imsak', 'İmsak'], ['gunes', 'Güneş'], ['ogle', 'Öğle'], ['ikindi', 'İkindi'], ['aksam', 'Akşam'], ['yatsi', 'Yatsı']]) {
+      const satir = page.locator('.bm-tablo tbody tr').filter({ has: page.locator('th .tr', { hasText: new RegExp('^' + ad + '$') }) });
+      await expect(satir.locator('td')).toHaveText(gunler.map((g) => g[v]));
+    }
+    await expect(page.locator('.bm-saat.bugun')).toHaveCount(6);
+    // Az gün: yalnız eldeki günler (3).
+    await page.route(VAKIT_AKISI, (r) => r.fulfill({ json: vakitAkisi(kaynak.gunler.filter((g) => g.tarih >= ornek.tarih).slice(0, 3)) }));
+    await page.reload();
+    await page.locator('.bilgi-dugme').click();
+    await sayfaAc(page, 'vakit');
+    await expect(page.locator('.bm-gun')).toHaveCount(3);
+    await olcuDenetle(page);
+  });
+
+  test('vakit verisi yoksa uyarı yazılır, tablo çizilmez', async ({ page }) => {
+    await page.route(VAKIT_AKISI, (r) => r.fulfill({ json: vakitAkisi([]), status: 200 }));
+    await ac(page, { vakitBekle: false });
+    await sayfaAc(page, 'vakit');
+    await expect(page.locator('.bm-tablo')).toHaveCount(0);
+    await expect(page.locator('.bm-bos .tr')).toContainText('Namaz vakitleri güncellenemedi');
+  });
+
+  test('duyurular: liste (küçük resimli ve resimsiz), dokununca tam görünüm, Geri listeye döner', async ({ page }) => {
+    const D1 = DUYURU({ id: 'a', gorsel: '/media/duyurular/test-afis.svg', gorselOran: 16 / 9, tr: { baslik: 'Hayır çarşısı', metin: 'Pazar günü öğleden sonra cami bahçesinde.' }, fr: { baslik: 'Marché caritatif', metin: 'Dimanche après-midi dans la cour de la mosquée.' } });
+    const D2 = DUYURU({ id: 'b', tr: { baslik: 'Kur’an kursu kayıtları açık', metin: 'Kayıt ücretsizdir.' }, fr: { baslik: 'Inscriptions ouvertes', metin: 'Inscription gratuite.' } });
+    const D3 = DUYURU({ id: 'c', son: '2000-01-02', tr: { baslik: 'Süresi dolmuş', metin: 'x' }, fr: { baslik: 'Expirée', metin: 'x' } });
+    await page.route('**/media/duyurular/test-afis.svg', (r) => r.fulfill({ contentType: 'image/svg+xml', body: AFIS_SVG }));
+    await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: AKIS([D1, D2, D3], SABIT_60SN) }));
+    await ac(page, { vakitBekle: false });
+    await sayfaAc(page, 'duyuru');
+    const satirlar = page.locator('.bm-satir');
+    await expect(satirlar).toHaveCount(2); // süresi dolmuş duyuru yok
+    await expect(satirlar.nth(0).locator('.tr')).toHaveText('Hayır çarşısı');
+    await expect(satirlar.nth(0).locator('.fr')).toHaveText('Marché caritatif');
+    await expect(satirlar.nth(0).locator('.bm-kucuk img')).toHaveCount(1);
+    await expect.poll(() => satirlar.nth(0).locator('.bm-kucuk img').evaluate((e) => e.complete && e.naturalWidth > 0)).toBe(true);
+    await expect(satirlar.nth(1).locator('.bm-kucuk')).toHaveCount(0);
+    await olcuDenetle(page);
+    await gorselKaydet(page, 'menu-duyuru-liste.png');
+    await satirlar.nth(0).click();
+    await expect(page.locator('.bilgi-menu')).toHaveAttribute('data-sayfa', 'duyuru-detay');
+    await expect(page.locator('.bm-afis')).toBeVisible();
+    await expect(page.locator('.bm-d-baslik').first()).toHaveText('Hayır çarşısı');
+    await expect(page.locator('.bm-metin[lang="fr"] .bm-d-baslik')).toHaveText('Marché caritatif');
+    await expect(page.locator('.bm-geri')).toBeVisible();
+    await expect(page.locator('.bm-kapat')).toBeVisible();
+    await olcuDenetle(page);
+    await gorselKaydet(page, 'menu-duyuru-detay.png');
+    await page.locator('.bm-geri').click();
+    await expect(satirlar).toHaveCount(2);
+    await page.locator('.bm-geri').click();
+    await expect(page.locator('.bm-kutu')).toHaveCount(7);
+  });
+
+  test('tam boy afiş sırasında düğme afişin üstünde kalır, dokununca menü açılır', async ({ page }) => {
+    await page.route('**/media/duyurular/test-afis.svg', (r) => r.fulfill({ contentType: 'image/svg+xml', body: AFIS_SVG }));
+    await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: AKIS([AFIS_EKRANI()], SABIT_60SN) }));
+    await page.route('**/ekran/icerik.json', (r) => r.fulfill({ json: ICERIK }));
+    await ac(page, { zaman: an(ornek, ornek.ogle, -60), menu: false, vakitBekle: false });
+    await expect(page.locator('#ekran')).toHaveAttribute('data-gorsel', 'tam');
+    await expect(page.locator('.tam-gorsel')).toBeVisible();
+    await expect(page.locator('.bilgi-dugme')).toBeVisible();
+    await gorselKaydet(page, 'menu-tam-afis-dugme.png');
+    await page.locator('.bilgi-dugme').click();
+    await expect(page.locator('.bilgi-menu')).toBeVisible();
+    await expect(page.locator('.bm-kutu')).toHaveCount(7);
+  });
+
+  test('duyuru yoksa «Şu an duyuru yok · Aucune annonce» yazılır', async ({ page }) => {
+    await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: AKIS([], SABIT_60SN) }));
+    await ac(page);
+    await sayfaAc(page, 'duyuru');
+    await expect(page.locator('.bm-bos .tr')).toHaveText('Şu an duyuru yok');
+    await expect(page.locator('.bm-bos .fr')).toHaveText('Aucune annonce pour le moment');
+  });
+
+  test('dinî günler: yaklaşanlar, miladi ve hicrî tarih, FR hicrî ay adı', async ({ page }) => {
+    await ac(page);
+    await sayfaAc(page, 'din');
+    const beklenen = yaklasanDiniGunler(DINI_GUNLER, ornek.tarih, 6);
+    const satirlar = page.locator('.bm-din');
+    await expect(satirlar).toHaveCount(beklenen.length);
+    for (let i = 0; i < beklenen.length; i++) {
+      await expect(satirlar.nth(i).locator('.ad.tr')).toHaveText(beklenen[i].ad.tr);
+      await expect(satirlar.nth(i).locator('.ad.fr')).toHaveText(beklenen[i].ad.fr);
+      await expect(satirlar.nth(i).locator('.tarih.tr')).toContainText(beklenen[i].hicri);
+      await expect(satirlar.nth(i).locator('.tarih.fr')).toContainText(hicriCevir(beklenen[i].hicri, 'fr'));
+    }
+    await olcuDenetle(page);
+  });
+
+  test('bağış: banka bilgisi site ayarından, EPC karekodu beyaz zeminde siyah; tutar boş', async ({ page }) => {
+    await ac(page);
+    await sayfaAc(page, 'bagis');
+    const metin = await page.locator('.bm-bilgi').innerText();
+    for (const d of [SITE.banka.iban, SITE.banka.bic, SITE.banka.banka, SITE.banka.hesapAdi]) expect(metin).toContain(d);
+    const qr = page.locator('.bm-qr svg');
+    await expect(qr).toHaveCount(1);
+    const kb = await page.locator('.bm-qr').boundingBox();
+    expect(kb.width).toBeGreaterThanOrEqual(480);
+    expect(Math.abs(kb.width - kb.height)).toBeLessThan(1.5);
+    expect(await qr.evaluate((e) => ({ acik: e.innerHTML.includes('#ffffff'), koyu: e.innerHTML.includes('#000000') }))).toEqual({ acik: true, koyu: true });
+    expect(await page.locator('.bm-qr').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(255, 255, 255)');
+    await olcuDenetle(page);
+  });
+
+  test('karekodlar: dört kare (site, kayıt, Facebook, WhatsApp topluluğu), her birinin TR/FR etiketi', async ({ page }) => {
+    await ac(page);
+    await sayfaAc(page, 'kare');
+    await expect(page.locator('.bm-kare .bm-qr svg')).toHaveCount(4);
+    await expect(page.locator('.bm-kare-ad .tr')).toHaveText(['Cami sitemiz', 'Kur’an kursu kaydı', 'Facebook sayfamız', 'WhatsApp topluluğumuz']);
+    await expect(page.locator('.bm-kare-ad .fr')).toHaveText(['Site de la mosquée', 'Inscription à l’école coranique', 'Notre page Facebook', 'Notre communauté WhatsApp']);
+    for (const kb of await page.locator('.bm-qr').evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; }))) expect(kb[0]).toBeGreaterThanOrEqual(400);
+    await olcuDenetle(page);
+  });
+
+  test('Cuma vaazı: son vaazın başlığı ve sayfasının karekodu', async ({ page }) => {
+    const bilgi = JSON.parse(readFileSync(resolve(process.cwd(), 'dist/ekran/bilgi.json'), 'utf8'));
+    await ac(page);
+    await sayfaAc(page, 'vaaz');
+    await expect(page.locator('.bm-vaaz .bm-d-baslik.tr')).toHaveText(bilgi.vaaz.baslik.tr);
+    expect(bilgi.vaaz.adres).toMatch(/^https:\/\/www\.ulucamii\.be\/tr\/vaaz\/[a-z0-9-]+\/$/);
+    await expect(page.locator('.bm-qr svg')).toHaveCount(1);
+    await olcuDenetle(page);
+  });
+
+  test('iletişim: adres, genel e-posta, cami hattı, site; din görevlisinin numarası ve e-postası hiçbir yerde yok', async ({ page }) => {
+    await ac(page);
+    await sayfaAc(page, 'iletisim');
+    const metin = await page.locator('.bm-govde').innerText();
+    for (const d of ['Thier des Corbeaux 14', '6900 Marche-en-Famenne', 'info@ulucamii.be', '+32 472 98 50 73', 'ulucamii.be']) expect(metin).toContain(d);
+    const tum = await page.evaluate(() => document.documentElement.outerHTML + '\n' + document.body.innerText);
+    const rakam = (s) => s.replace(/\D+/g, '');
+    for (const y of [SITE.telefon.dinGorevlisi, SITE.whatsapp.numara]) {
+      expect(tum).not.toContain(y);
+      expect(rakam(tum)).not.toContain(rakam(y));
+    }
+    expect(tum).not.toContain(SITE.epostaDinGorevlisi);
+    expect(tum).not.toContain(SITE.whatsapp.kullanici);
+    expect(tum).not.toMatch(/wa\.me|tel:/i);
+    // bilgi.json yanıtının kendisi de temiz (menü verisinin kaynağı).
+    const ham = await page.evaluate(() => fetch('/ekran/bilgi.json').then((y) => y.text()));
+    for (const y of [SITE.telefon.dinGorevlisi, SITE.whatsapp.numara, SITE.epostaDinGorevlisi, SITE.whatsapp.kullanici]) expect(ham).not.toContain(y);
+    await olcuDenetle(page);
+  });
+
+  test('bilgi.json alınamazsa bağış, karekod, vaaz ve iletişim «Bilgi şu an alınamıyor» der; menü ve ekran çökmez', async ({ page }) => {
+    await page.route('**/ekran/bilgi.json', (r) => r.fulfill({ status: 500, body: 'x' }));
+    await ac(page);
+    for (const id of ['bagis', 'kare', 'vaaz', 'iletisim', 'din']) {
+      await sayfaAc(page, id);
+      await expect(page.locator('.bm-bos .tr')).toHaveText('Bilgi şu an alınamıyor');
+      await page.locator('.bm-geri').click();
+    }
+    await sayfaAc(page, 'vakit');
+    await expect(page.locator('.bm-gun')).toHaveCount(7);
+  });
+
+  test('60 sn dokunulmazsa kapanır; her dokunuş süreyi sıfırlar', async ({ page }) => {
+    await ac(page);
+    await page.clock.runFor(55_000);
+    await expect(page.locator('.bilgi-menu')).toBeVisible();
+    await page.locator('[data-git="din"]').click(); // dokunuş: süre baştan
+    await page.clock.runFor(55_000);
+    await expect(page.locator('.bilgi-menu')).toBeVisible();
+    await page.clock.runFor(10_000);
+    await expect(page.locator('.bilgi-menu')).toBeHidden();
+    await expect(page.locator('#ekran')).not.toHaveAttribute('data-menu', /./);
+    // Yeniden açılınca ana sayfadan başlar ve süre yeniden işler.
+    await page.locator('.bilgi-dugme').click();
+    await expect(page.locator('.bm-kutu')).toHaveCount(7);
+    await page.clock.runFor(61_000);
+    await expect(page.locator('.bilgi-menu')).toBeHidden();
+  });
+
+  test('kaydırma da süreyi sıfırlar (uzun duyuru listesi)', async ({ page }) => {
+    const liste = Array.from({ length: 14 }, (_, i) => DUYURU({ id: 'd' + i, tr: { baslik: 'Duyuru ' + i, metin: 'm' }, fr: { baslik: 'Annonce ' + i, metin: 'm' } }));
+    await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: AKIS(liste, SABIT_60SN) }));
+    await ac(page);
+    await sayfaAc(page, 'duyuru');
+    await expect.poll(() => page.locator('.bm-govde').evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
+    await page.clock.runFor(40_000);
+    await page.locator('.bm-govde').evaluate((e) => { e.scrollTop = 300; });
+    await page.clock.runFor(40_000);
+    await expect(page.locator('.bilgi-menu')).toBeVisible();
+    await page.clock.runFor(25_000);
+    await expect(page.locator('.bilgi-menu')).toBeHidden();
+  });
+
+  test('bir vakit girince (Diyanet vakti) menü kapanır; vakitten önce açık kalır', async ({ page }) => {
+    await ac(page, { zaman: an(ornek, ornek.ogle, -0.5) });
+    await page.clock.runFor(15_000);
+    await expect(page.locator('.bilgi-menu')).toBeVisible();
+    await page.clock.runFor(25_000); // vakit girdi; 60 sn boşta kapanması henüz işlemez
+    await expect(page.locator('.bilgi-menu')).toBeHidden();
+  });
+
+  test('ezan/vakit animasyonu katmanı (data-ezan="var") menüyü kapatır', async ({ page }) => {
+    await ac(page);
+    await page.locator('#ekran').evaluate((e) => e.setAttribute('data-ezan', 'var'));
+    await expect(page.locator('.bilgi-menu')).toBeHidden();
+    // katman açıkken düğmeye dokunmak menüyü yeniden açmaz
+    await page.locator('.bilgi-dugme').click({ force: true });
+    await expect(page.locator('.bilgi-menu')).toBeHidden();
+  });
+
+  test('menü açıkken sayfa nöbetçisi akar: renderer sayacı ilerler, slayt ve vakit tablosu yerinde, atlanan slayt yok', async ({ page }) => {
+    await ac(page);
+    await expect.poll(() => page.evaluate(() => window.UluRenderDurumu().sayac)).toBeGreaterThan(0);
+    const once = await page.evaluate(() => ({ sayac: window.UluRenderDurumu().sayac, atlanan: document.querySelector('[data-alan="slayt"]').getAttribute('data-atlanan') }));
+    const kutu = await page.locator('[data-alan="slayt"]').boundingBox();
+    await page.clock.runFor(8_000);
+    const sonra = await page.evaluate(() => ({ sayac: window.UluRenderDurumu().sayac, atlanan: document.querySelector('[data-alan="slayt"]').getAttribute('data-atlanan') }));
+    expect(sonra.sayac).toBeGreaterThan(once.sayac);
+    expect(sonra.atlanan).toBe(once.atlanan);
+    expect(await page.locator('[data-alan="slayt"]').boundingBox()).toEqual(kutu);
+    await expect(page.locator('[data-alan="vakitler"] .vakit')).toHaveCount(6);
+    await expect(page.locator('[data-alan="saat-sd"]')).toHaveText(/^\d\d:\d\d$/);
+    await expect(page.locator('.bilgi-menu')).toBeVisible();
+  });
+
+  test('gece teması: karekod hâlâ beyaz zeminde siyah, yazılar okunur; görüntü', async ({ page }) => {
+    await ac(page, { zaman: an(ornek, ornek.aksam, 40) });
+    await expect(page.locator('#ekran')).toHaveAttribute('data-tema', 'koyu');
+    await sayfaAc(page, 'bagis');
+    expect(await page.locator('.bm-qr').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(255, 255, 255)');
+    expect(await page.locator('.bilgi-menu').evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe('rgb(255, 255, 255)');
+    await olcuDenetle(page);
+    await gorselKaydet(page, 'menu-bagis-gece.png');
   });
 });
