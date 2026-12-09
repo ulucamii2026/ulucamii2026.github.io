@@ -4,6 +4,27 @@ Kalıcı kural: [AGENTS.md](../AGENTS.md). Tarihler Europe/Brussels saat dilimin
 Kayıtlar içerik yayınının kanıtıdır; sırf kayıt güncelleyen belge commit'i yeni içerik yayını değildir.
 Kaynak proje: `D:/ulu-camii-kuran-kursu`; kurs indeksi `belgeler/YAYIN-KAYITLARI.md`.
 
+## 9 Aralık 2026 (akşam) — Cuma vaazı «Toplumsal Sorumluluklarımız»: FR/EN/NL/DE çevirileri
+
+- Zaman: 9 Aralık 2026, Europe/Brussels (CET). Release'e sunum yüklemesi 17.40; commit `599119fb` (`2ab11ae1..599119fb`, push 17.44); Pages [run 48352804481](https://github.com/ulucamii2026/ulucamii2026.github.io/actions/runs/48352804481) **success** (17.47); `egitim yayını` koşusu 48352804647 aynı commit'le başladı (zararsız yeniden yayın; kayıt yazılırken sürüyordu). **Yayımlandı ve canlıda doğrulandı** (17.49).
+- Dayanak: Rıdvan, 9.12.2026: «11 Aralık cuma vaazı işini de tam gaz hallet … full otonom ilerle … bütün yetki ve karar sende». Türkçe yayın: `585f95bf` (aynı gün öğleden sonraki kayıt).
+- Kapsam:
+  - `src/content/vaaz-cevirileri/{fr,en,nl,de}/toplumsal-sorumluluklarimiz-ayni-gemideyiz.md` (kelime: fr 5700, en 5610, nl 5650, de 5310).
+  - `public/vaazlar/fr/nos-responsabilites-envers-la-societe.{docx,pdf}`, `public/vaazlar/en/our-responsibilities-to-society.{docx,pdf}`, `public/vaazlar/nl/onze-verantwoordelijkheid-voor-de-samenleving.{docx,pdf}`, `public/vaazlar/de/unsere-verantwortung-fur-die-gesellschaft.{docx,pdf}`: her biri 15 sayfa; teslim klasöründeki dosyalarla sha256 eşit.
+  - `src/content/duyurular/tr/cuma-vaazi-…md`: «Diğer dillerde» satırı. `src/content/duyurular/fr/cuma-vaazi-…md`: Fransızca sayfa bağlantısı, Fransızca Word/PDF/sunum, «Dans d’autres langues» listesi (başlık ve özet canlı Fransızca başlıkla aynı).
+  - `src/styles/vaaz-sahne.css`: `strong.vz-adim-ad` için `min-width: 0; overflow-wrap: anywhere` (Felemenkçe sayfada 320 px ekranda uzun bileşik sözcük yatay taşma yapıyordu; ortak stil, üç vaaz sayfasını etkiler).
+  - Release `vaaz-toplumsal-sorumluluklarimiz-ayni-gemideyiz` (Latest değil), dil başına 143 slayt: `nos-responsabilites-envers-la-societe-diaporama.pptx` (19 752 611 B) / `.pdf` (7 091 255 B); `our-responsibilities-to-society-slides.pptx` (19 725 298 B) / `.pdf` (6 893 713 B); `onze-verantwoordelijkheid-voor-de-samenleving-presentatie.pptx` (19 729 925 B) / `.pdf` (6 944 898 B); `unsere-verantwortung-fur-die-gesellschaft-folien.pptx` (19 742 825 B) / `.pdf` (6 945 687 B). Yüklenen boyutlar yerelle eşit.
+- Yayından önce: çevirinin birinci fazı (Word ve şekiller) dört dilde bağımsız ikinci okumadan ve düzeltme turundan geçti; `denetle.py` ve `capa_denetle.py` dört dilde HATA 0; Word yazım 0, sunum yazım 0; sunumlarda taşma 0, çakışma 0, kalan Türkçe 0; yasak sözcük taraması (sayfa, Word, PDF, sunum) 0.
+- Testler:
+  - Çalışma ağacında `npm run check` 0 hata; build 2045 sayfa.
+  - `web_kontrol.mjs` (tr, fr, en, nl, de) yerelde: 22 görünüm, axe 0, 87 dosya. Canlıda (`https://ulucamii.be`): 22 görünüm, axe 0, 87 dosya, 10 sunum dosyası (5 dil × pptx + pdf) SHA eşit, çıkış 0.
+  - Canlı HTTP 200: `/fr|en|nl|de/vaaz/toplumsal-sorumluluklarimiz-ayni-gemideyiz/`, TR ve FR duyuru, örnek Word/PDF adresleri; FR duyuruda yeni bağlantılar, TR duyuruda «Diğer dillerde» satırı görüldü.
+- Açık sınırlar:
+  1. Çevirinin ikinci fazı (web'e özgü metinler ve slayt metinleri) ile üretim sırasında değiştirilen yaklaşık 20 kayıt yalnız otomatik denetimlerden ve editörün örnek okumasından geçti; bağımsız ikinci okuma yapılmadı. Almanca web metni tek sayfa olarak baştan sona yeniden okunmadı.
+  2. `overflow-wrap: anywhere` 320 px ekranda sözcüğü tiresiz böler («verantwoordelijk|heidsgebied»); taşma yok, görünüş kabul edilebilir bulundu. Daha geniş ekranlarda değişiklik yok.
+  3. Ortak CSS değiştiği hâlde `npm run dogrula:codex` ve tam `npm run test:web` bu commit için koşulmadı; yerine `check`, build ve beş dilli `web_kontrol` koşuldu. Öğleden sonraki kayıtta yazılı 4 testin (ekran «kandilsiz gün», vitrin «görünmeyen büyük afiş») durumu değişmedi.
+  4. Çeviri sunumlarında anlam kartı en küçük punto: nl 14,5, en ve de 15, fr 15,5 (slayt 101, uzun hadis meâli; taşma yok). İngilizce sunumda yol haritası kartı «Our area» (kart genişliğine sığması için; sayfa ve Word'de «neighbourhood»).
+
 ## 9 Aralık 2026 (öğleden sonra) — Cuma vaazı «Toplumsal Sorumluluklarımız: Aynı Gemideyiz» (TR)
 
 - Zaman: 9 Aralık 2026, Europe/Brussels (CET). Release 16.04; commit `585f95bf` (`379d9766..585f95bf`, push 16.05); Pages [run 48331907929](https://github.com/ulucamii2026/ulucamii2026.github.io/actions/runs/48331907929) **success** (16.15); `egitim yayını` koşusu 48331908102 da success (zararsız yeniden yayın). **Yayımlandı ve canlıda doğrulandı** (16.17).
