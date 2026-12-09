@@ -4,6 +4,21 @@ Kalıcı kural: [AGENTS.md](../AGENTS.md). Tarihler Europe/Brussels saat dilimin
 Kayıtlar içerik yayınının kanıtıdır; sırf kayıt güncelleyen belge commit'i yeni içerik yayını değildir.
 Kaynak proje: `D:/ulu-camii-kuran-kursu`; kurs indeksi `belgeler/YAYIN-KAYITLARI.md`.
 
+## 9 Aralık 2026 (10.51) — Regaib Kandili Programı: etkinlik + duyuru (TR/FR), afiş
+
+- Zaman: 9 Aralık 2026 Çarşamba, Europe/Brussels (CET). Push 10.51; Pages [run 48275138725](https://github.com/ulucamii2026/ulucamii2026.github.io/actions/runs/48275138725) **success** (≈10.54); `egitim` koşusu 48275138798 success (bu commit eğitim sitesini değiştirmez); canlı kontrol 10.55. **Yayında.**
+- Dayanak: Rıdvan, 9.12.2026: Regaib Kandili (10 Aralık Perşembe, üç ayların başlangıcı) için program ve afiş; yatsıdan 45 dk önce başlasın → soru turunda **17.30**; akış tilâvet · ilâhî ve salavatlar · sohbet · dua · yatsı (cemaatle) · ikram. İlk afişi yeterince profesyonel bulmadı, Higgsfield sahnesiyle yeniden kuruldu; yeni afişe «Paylaş» dedi (site, Facebook, dört WhatsApp grubu).
+- Kapsam (`ccde3404`, `d0d8ff58..ccde3404`, 6 dosya, dernek kimliği):
+  - `src/content/etkinlikler/{tr,fr}/regaib-kandili-2026.md` (etkinlik sayfası, saat 17.30 / 17h30).
+  - `src/content/duyurular/{tr,fr}/regaib-kandili-2026.md` (öne çıkan + vitrin + cami ekranı, hepsi 10 Aralık'a kadar; ekran 9–10 Aralık).
+  - `public/media/etkinlikler/regaib-kandili-2026/afis.webp` (1200 px, 167 324 B, sha256 `077be95c2400811e6c9a66d44614e553e36c52f40afa77f67455eed92f85cc01`) ve `afis-thumb.webp` (480 px, 42 774 B, sha256 `4c45acc0db7e13bdeca8ad6abf75cbde77141454e02c75177bf0fc2f80822e5a`).
+- Kaynak doğrulama: tarih Diyanet dinî günler listesi (10 Aralık 2026 = Regaib Kandili, 1 Recep 1448); yatsı 18.22 Diyanet, ilçe 11890 (`src/data/namaz-vakitleri.json`). Sayfadaki âyet İnşirâh 94/8: Türkçe meâl 4 Aralık vaazındaki Kur'an Yolu meâli, Fransızca Hamidullah.
+- Canlı kontrol (10.55): `https://ulucamii.be/tr/etkinlikler/regaib-kandili-2026/`, `/fr/evenements/regaib-kandili-2026/`, `/tr/duyurular/regaib-kandili-2026/`, `/fr/annonces/regaib-kandili-2026/` ve `/media/etkinlikler/regaib-kandili-2026/afis.webp` 200; canlı `afis.webp` sha256 yerelle eşit; TR etkinlik sayfasında 17.30 ve 18.22 var, din görevlisi numarası yok; `/tr/` ana sayfasında duyuru bağlantısı var. Afişteki karekod bu TR etkinlik adresine gider.
+- Testler: `npx astro build` başarılı (9 Aralık 09.53, aynı dört md ile; sonradan yalnız iki WebP yeni afişle değişti), derlenmiş HTML'de din görevlisi numarası taraması temiz. `npm run dogrula:codex` **koşulmadı** (yalnız içerik + görsel; CI derlemesi geçti).
+- Diğer kanallar (aynı gün): Facebook «Mosquée Ulu Camii» akış gönderisi ≈10.56 (`DOĞRULAMA: True`, kitle Public, 4:5 görsel); WhatsApp Beyler, Hanımlar, Gençler, Veliler gruplarına metin + afiş ≈10.57–10.58; 10 Aralık 13.00 hatırlatması dört grup için WhatsApp kuyruğunda.
+- Afiş kaynağı ve künye (depo dışı): `D:\ulu-camii-dernek\afisler\2026-12-10-regaib-kandili\` (`KUNYE.md`, `kaynak/uret.py`).
+- Açık sınırlar: EN/NL/DE sayfası yok (TR + FR); cami ekranında görünüm cihazda gözle denenmedi; duyuru 11 Aralık'tan itibaren öne çıkan/vitrin/ekrandan kendiliğinden düşer. Geri alma: `git revert ccde3404` + push.
+
 ## 6 Aralık 2026 (sabah) — Cami ekranı: dokunmatik bilgi menüsü (giriş ekranı)
 
 - Dayanak: aşağıdaki 6 Aralık sabah kaydıyla aynı talimat (giriş için 55" dikey dokunmatik ekran: dokunmatik bilgi menüsü).
