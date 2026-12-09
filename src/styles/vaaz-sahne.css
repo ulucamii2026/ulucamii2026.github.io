@@ -282,7 +282,7 @@ div.vaaz-govde ol.vz-adimlar span.vz-adim-ikon::after {
   width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--vz-ayet); color: var(--vz-dolgu-metin);
   font-family: var(--font-sans); font-size: .68rem; font-weight: 700; box-shadow: 0 0 0 2px var(--vz-kart);
 }
-div.vaaz-govde ol.vz-adimlar strong.vz-adim-ad { font-family: var(--font-serif); font-size: 1.08rem; line-height: 1.25; }
+div.vaaz-govde ol.vz-adimlar strong.vz-adim-ad { font-family: var(--font-serif); font-size: 1.08rem; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; } /* uzun bileşik sözcük (nl, de) 320 px ekranda taşmasın */
 div.vaaz-govde ol.vz-adimlar p { margin: 0; }
 div.vaaz-govde p.vz-baris {
   display: flex; align-items: center; gap: .6rem; margin: 0 0 2rem; padding: .7rem 1rem; border-radius: 999px;

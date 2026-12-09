@@ -28,4 +28,6 @@ taslak: false
 
 **İndir:** [Word](/vaazlar/toplumsal-sorumluluklarimiz-ayni-gemideyiz.docx) · [PDF](/vaazlar/toplumsal-sorumluluklarimiz-ayni-gemideyiz.pdf) · [Sunum (PowerPoint)](https://github.com/ulucamii2026/ulucamii2026.github.io/releases/download/vaaz-toplumsal-sorumluluklarimiz-ayni-gemideyiz/toplumsal-sorumluluklarimiz-ayni-gemideyiz-sunum.pptx) · [Sunum (PDF)](https://github.com/ulucamii2026/ulucamii2026.github.io/releases/download/vaaz-toplumsal-sorumluluklarimiz-ayni-gemideyiz/toplumsal-sorumluluklarimiz-ayni-gemideyiz-sunum.pdf)
 
+**Diğer dillerde:** [Français](/fr/vaaz/toplumsal-sorumluluklarimiz-ayni-gemideyiz/) · [English](/en/vaaz/toplumsal-sorumluluklarimiz-ayni-gemideyiz/) · [Nederlands](/nl/vaaz/toplumsal-sorumluluklarimiz-ayni-gemideyiz/) · [Deutsch](/de/vaaz/toplumsal-sorumluluklarimiz-ayni-gemideyiz/)
+
 Bütün vaazlarımız: [Vaazlar](/tr/vaazlar/)

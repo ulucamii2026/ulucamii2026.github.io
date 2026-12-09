@@ -24,8 +24,15 @@ Le texte intégral de notre prédication du vendredi 11 décembre 2026 est en li
 
 **En annexe, 40 gestes pour vivre notre responsabilité :** cinq domaines, quarante gestes, une ligne par semaine ; à la maison, à la mosquée, en ville et à l’écran. [Voir la liste →](/fr/vaaz/toplumsal-sorumluluklarimiz-ayni-gemideyiz/#gurbette-40-adim)
 
-**[Lire la prédication →](/fr/vaaz/toplumsal-sorumluluklarimiz-ayni-gemideyiz/)**
+**[Lire la prédication en français →](/fr/vaaz/toplumsal-sorumluluklarimiz-ayni-gemideyiz/)**
 
-**Télécharger :** [Word](/vaazlar/toplumsal-sorumluluklarimiz-ayni-gemideyiz.docx) · [PDF](/vaazlar/toplumsal-sorumluluklarimiz-ayni-gemideyiz.pdf) · [Diaporama (PowerPoint)](https://github.com/ulucamii2026/ulucamii2026.github.io/releases/download/vaaz-toplumsal-sorumluluklarimiz-ayni-gemideyiz/toplumsal-sorumluluklarimiz-ayni-gemideyiz-sunum.pptx) · [Diaporama (PDF)](https://github.com/ulucamii2026/ulucamii2026.github.io/releases/download/vaaz-toplumsal-sorumluluklarimiz-ayni-gemideyiz/toplumsal-sorumluluklarimiz-ayni-gemideyiz-sunum.pdf)
+**Télécharger :** [Word](/vaazlar/fr/nos-responsabilites-envers-la-societe.docx) · [PDF](/vaazlar/fr/nos-responsabilites-envers-la-societe.pdf) · [Diaporama (PowerPoint)](https://github.com/ulucamii2026/ulucamii2026.github.io/releases/download/vaaz-toplumsal-sorumluluklarimiz-ayni-gemideyiz/nos-responsabilites-envers-la-societe-diaporama.pptx) · [Diaporama (PDF)](https://github.com/ulucamii2026/ulucamii2026.github.io/releases/download/vaaz-toplumsal-sorumluluklarimiz-ayni-gemideyiz/nos-responsabilites-envers-la-societe-diaporama.pdf)
+
+**Dans d’autres langues :**
+
+- English: [Our Responsibilities to Society](/en/vaaz/toplumsal-sorumluluklarimiz-ayni-gemideyiz/)
+- Nederlands: [Onze verantwoordelijkheid voor de samenleving](/nl/vaaz/toplumsal-sorumluluklarimiz-ayni-gemideyiz/)
+- Deutsch: [Unsere Verantwortung für die Gesellschaft](/de/vaaz/toplumsal-sorumluluklarimiz-ayni-gemideyiz/)
+- Türkçe: [Toplumsal Sorumluluklarımız](/tr/vaaz/toplumsal-sorumluluklarimiz-ayni-gemideyiz/)
 
 Toutes nos prédications : [Prédications](/fr/sermons/)
