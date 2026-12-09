@@ -6,7 +6,7 @@ Kaynak proje: `D:/ulu-camii-kuran-kursu`; kurs indeksi `belgeler/YAYIN-KAYITLARI
 
 ## 9 Aralık 2026 (akşam) — Cuma vaazı «Toplumsal Sorumluluklarımız»: FR/EN/NL/DE çevirileri
 
-- Zaman: 9 Aralık 2026, Europe/Brussels (CET). Release'e sunum yüklemesi 17.40; commit `599119fb` (`2ab11ae1..599119fb`, push 17.44); Pages [run 48352804481](https://github.com/ulucamii2026/ulucamii2026.github.io/actions/runs/48352804481) **success** (17.47); `egitim yayını` koşusu 48352804647 aynı commit'le başladı (zararsız yeniden yayın; kayıt yazılırken sürüyordu). **Yayımlandı ve canlıda doğrulandı** (17.49).
+- Zaman: 9 Aralık 2026, Europe/Brussels (CET). Release'e sunum yüklemesi 17.40; commit `599119fb` (`2ab11ae1..599119fb`, push 17.44); Pages [run 48352804481](https://github.com/ulucamii2026/ulucamii2026.github.io/actions/runs/48352804481) **success** (17.47); `egitim yayını` koşusu 48352804647 de **success** (17.50; zararsız yeniden yayın). **Yayımlandı ve canlıda doğrulandı** (17.49).
 - Dayanak: Rıdvan, 9.12.2026: «11 Aralık cuma vaazı işini de tam gaz hallet … full otonom ilerle … bütün yetki ve karar sende». Türkçe yayın: `585f95bf` (aynı gün öğleden sonraki kayıt).
 - Kapsam:
   - `src/content/vaaz-cevirileri/{fr,en,nl,de}/toplumsal-sorumluluklarimiz-ayni-gemideyiz.md` (kelime: fr 5700, en 5610, nl 5650, de 5310).
