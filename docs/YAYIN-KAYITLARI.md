@@ -4,6 +4,30 @@ Kalıcı kural: [AGENTS.md](../AGENTS.md). Tarihler Europe/Brussels saat dilimin
 Kayıtlar içerik yayınının kanıtıdır; sırf kayıt güncelleyen belge commit'i yeni içerik yayını değildir.
 Kaynak proje: `D:/ulu-camii-kuran-kursu`; kurs indeksi `belgeler/YAYIN-KAYITLARI.md`.
 
+## 9 Aralık 2026 (öğleden sonra) — Cuma vaazı «Toplumsal Sorumluluklarımız: Aynı Gemideyiz» (TR)
+
+- Zaman: 9 Aralık 2026, Europe/Brussels (CET). Release 16.04; commit `585f95bf` (`379d9766..585f95bf`, push 16.05); Pages [run 48331907929](https://github.com/ulucamii2026/ulucamii2026.github.io/actions/runs/48331907929) **success** (16.15); `egitim yayını` koşusu 48331908102 da success (zararsız yeniden yayın). **Yayımlandı ve canlıda doğrulandı** (16.17).
+- Dayanak: Rıdvan, 9.12.2026: «11 Aralık cuma vaazı işini de tam gaz hallet … full otonom ilerle … bütün yetki ve karar sende».
+- Kapsam:
+  - `src/content/vaazlar/toplumsal-sorumluluklarimiz-ayni-gemideyiz.md`: 3300 kelime, kategori `toplum`, 19 sahne, 9 vektör şekil, 14 durak.
+  - `src/content/duyurular/{tr,fr}/cuma-vaazi-toplumsal-sorumluluklarimiz-ayni-gemideyiz.md` (FR duyuru, çeviri yayınına kadar TR dosyalarına bağlanır; başlığı geçici).
+  - `public/vaazlar/toplumsal-sorumluluklarimiz-ayni-gemideyiz.{docx,pdf}`: 15 sayfa; sha256 docx `8f13af0d…`, pdf `940577bd…` (kaynak dosyalarla eşit).
+  - `public/media/vaazlar/toplumsal-sorumluluklarimiz-ayni-gemideyiz/`: 77 WebP.
+  - Release `vaaz-toplumsal-sorumluluklarimiz-ayni-gemideyiz` (Latest değil): `toplumsal-sorumluluklarimiz-ayni-gemideyiz-sunum.pptx` (19 683 775 B, 143 slayt, sha256 `4367d309…`) ve `.pdf` (6 845 889 B, `a5eab3c6…`); yüklenen boyutlar yerelle eşit.
+- Yayından önce: Türkçe metin üç düzeltme turundan ve bağımsız ikinci okumadan geçti; 19 sahne görselinin 9'u dinî görsel denetiminde yeniden üretildi; meâl kapısı ve Arapça bayt eşitliği temiz.
+- Testler:
+  - Çalışma ağacında `npm run check` 0 hata; build 2045 sayfa; `test:vaaz-pdf` 1/1.
+  - `web_kontrol.mjs` (TR) yerelde ve canlıda: 6 görünüm, axe 0, 79 dosya + 2 sunum dosyası SHA eşit.
+  - Tam `npm run test:web`: 681 geçti, 179 atlandı, 4 kaldı (aşağıda).
+- Canlı (HTTP 200): `https://ulucamii.be/tr/vaaz/toplumsal-sorumluluklarimiz-ayni-gemideyiz/`, TR duyuru `/tr/duyurular/cuma-vaazi-toplumsal-sorumluluklarimiz-ayni-gemideyiz/`, FR duyuru `/fr/annonces/cuma-vaazi-toplumsal-sorumluluklarimiz-ayni-gemideyiz/`.
+- Açık sınırlar:
+  1. FR/EN/NL/DE sayfaları ve sunumları üretimde; ayrı commit'le yayınlanacak, FR duyuru o zaman FR sayfaya ve FR başlığa bağlanacak.
+  2. `test:web`'de kalan 4 test vaaz değişikliğine bağlı görünmüyor, ama temiz main'de yeniden koşulmadı:
+     - `ekran.spec` «şerit yokken yer tutmaz: kandilsiz gün» (yatay + dikey): test saati 6 Aralık 2026'ya sabitliyor; hata çıktısında ekran «Namaz vakitleri güncellenemedi» diyor, yani günlük tazelenen vakit verisinde o gün artık yok. Tarihe bağlı, test düzeltilmeli.
+     - `vitrin.spec` «Görünmeyen büyük afiş indirilmez…» (masaüstü + mobil): ana sayfa vitrinindeki altı afiş canlı sitede (bu commit'ten önce) ve yerel derlemede aynı; yeni duyuru vitrine girmiyor. Neden düştüğü ayrıca incelenmedi.
+  3. Sunumda yazım denetimi son küçük düzen düzeltmelerinden önceki yapıda koşuldu (0); son yapıda yeniden koşulmadı. Taşma ve çakışma son yapıda 0.
+  4. `npm run dogrula:codex` zinciri koşulmadı (çalışma ağacında ses dosyaları olmadığı için önceki haftalardaki gibi `test:okuma`'da durur); yerine `check`, build, `test:web` ve `web_kontrol` koşuldu.
+
 ## 9 Aralık 2026 (10.51) — Regaib Kandili Programı: etkinlik + duyuru (TR/FR), afiş
 
 - Zaman: 9 Aralık 2026 Çarşamba, Europe/Brussels (CET). Push 10.51; Pages [run 48275138725](https://github.com/ulucamii2026/ulucamii2026.github.io/actions/runs/48275138725) **success** (≈10.54); `egitim` koşusu 48275138798 success (bu commit eğitim sitesini değiştirmez); canlı kontrol 10.55. **Yayında.**
