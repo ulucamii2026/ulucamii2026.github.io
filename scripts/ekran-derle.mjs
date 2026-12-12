@@ -11,16 +11,24 @@
  * Kullanım: node scripts/ekran-derle.mjs [--izle]   (npm run build ve npm run dev bunu önce çalıştırır)
  */
 import { build, context } from 'esbuild';
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ORTAK, swAyari } from './ekran-damga.mjs';
 
 const yol = (p) => fileURLToPath(new URL('../' + p, import.meta.url));
 const CIKTI = yol('public/ekran/');
 
-/* Eski derlemelerden kalan yazı tipi dosyaları dist'e sızmasın diye klasör her seferinde sıfırlanır. */
+/* Eski derlemelerden kalan yazı tipi ve afiş dosyaları dist'e sızmasın diye klasörler her seferinde sıfırlanır. */
 rmSync(CIKTI + 'fonts', { recursive: true, force: true });
 mkdirSync(CIKTI + 'fonts', { recursive: true });
+rmSync(CIKTI + 'afis', { recursive: true, force: true });
+const AFIS_KAYNAK = yol('src/ekran/afis');
+if (existsSync(AFIS_KAYNAK)) {
+  mkdirSync(CIKTI + 'afis', { recursive: true });
+  for (const ad of readdirSync(AFIS_KAYNAK).filter((f) => f.endsWith('.svg'))) {
+    copyFileSync(AFIS_KAYNAK + '/' + ad, CIKTI + 'afis/' + ad);
+  }
+}
 const FONTLAR = {
   'work-sans-latin.woff2': 'node_modules/@fontsource-variable/work-sans/files/work-sans-latin-wght-normal.woff2',
   'work-sans-latin-ext.woff2': 'node_modules/@fontsource-variable/work-sans/files/work-sans-latin-ext-wght-normal.woff2',

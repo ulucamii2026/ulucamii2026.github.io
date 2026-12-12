@@ -157,6 +157,48 @@ export function sonVaaz(vaazlar: readonly VaazGirdisi[]): SonVaaz | null {
 /** Vaazın Türkçe sayfası (src/pages/[lang]/vaaz/[slug].astro). */
 export const vaazAdresi = (id: string): string => `${SITE_KOKU}/tr/vaaz/${id}/`;
 
+/* ------------------------------------------------------------------------------------------------ vakıf (TDV / BDV) */
+
+export type VakifSimgeId = 'yurtdisi' | 'kuyu' | 'kurban' | 'bdv';
+export interface VakifHizmetiTanimi { id: string; simge: VakifSimgeId; ad: DilCifti; aciklama: DilCifti; alan: string; adres: string }
+export interface VakifHizmetiGirdisi extends VakifHizmetiTanimi { qr: string }
+
+/** Camiden bağımsız resmî Türkiye Diyanet Vakfı ve Belçika Diyanet Vakfı hayır hizmetleri (tümü https, kiosk'ta QR ile açılır). */
+export const VAKIF_HIZMETLERI_TANIM: readonly VakifHizmetiTanimi[] = [
+  {
+    id: 'tdv-yurtdisi',
+    simge: 'yurtdisi',
+    ad: { tr: 'Yurt Dışı Hizmetler', fr: 'Actions internationales' },
+    aciklama: { tr: 'Mazlum coğrafyalarda insani yardım, eğitim ve kalıcı eserler', fr: 'Aide humanitaire, éducation et œuvres durables' },
+    alan: 'tdv.org',
+    adres: 'https://tdv.org/tr-TR/faaliyetlerimiz/',
+  },
+  {
+    id: 'tdv-su-kuyusu',
+    simge: 'kuyu',
+    ad: { tr: 'Bir Damla Hayat · Su Kuyusu', fr: 'Puits d’eau · Une goutte de vie' },
+    aciklama: { tr: 'Susuz bölgelerde güneş enerjili kalıcı su kuyusu ve çeşme', fr: 'Forages solaires durables et fontaines d’eau' },
+    alan: 'bagis.tdv.org',
+    adres: 'https://bagis.tdv.org/su-kuyusu/su-kuyusu-11',
+  },
+  {
+    id: 'tdv-bagis',
+    simge: 'kurban',
+    ad: { tr: 'Kurban · Zekât · Hayır Bağışı', fr: 'Sacrifice · Zakât · Dons' },
+    aciklama: { tr: 'Vekâletle kurban, yetim, Kur’an-ı Kerim ve acil yardım', fr: 'Sacrifice par procuration, orphelins et urgence' },
+    alan: 'bagis.tdv.org',
+    adres: 'https://bagis.tdv.org/',
+  },
+  {
+    id: 'bdv-bagis',
+    simge: 'bdv',
+    ad: { tr: 'Belçika Diyanet Vakfı (€)', fr: 'Fondation Diyanet de Belgique (€)' },
+    aciklama: { tr: 'Belçika banka kartı ve Bancontact ile Euro hayır bağışı', fr: 'Dons en euros depuis la Belgique (Bancontact)' },
+    alan: 'bagis.diyanet.be',
+    adres: 'https://bagis.diyanet.be/',
+  },
+];
+
 /* ------------------------------------------------------------------------------------------------ yayımlanan gövde */
 
 export interface BilgiVaazi { baslik: { tr: string; fr?: string }; tarih: string; adres: string; qr: string }
@@ -169,6 +211,8 @@ export interface BilgiGovdesi {
   karekodlar: Array<{ id: KarekodGirdisi['id']; ad: DilCifti; adres: string; qr: string }>;
   vaaz: BilgiVaazi | null;
   diniGunler: DiniGunGirdisi[];
+  /** Camiden bağımsız resmî TDV / Belçika Diyanet Vakfı hayır hizmetleri (eski dosyalarda olmayabilir). */
+  vakifHizmetleri?: VakifHizmetiGirdisi[];
 }
 
 export interface BilgiGirdisi {
@@ -180,8 +224,8 @@ export interface BilgiGirdisi {
   derleme: string;
 }
 
-/** Karekoda giren her metin (testler ve gizlilik denetimi için); sırayla bağış, karekodlar, vaaz. */
-export interface KarekodYukleri { bagis: string; karekodlar: string[]; vaaz: string | null }
+/** Karekoda giren her metin (testler ve gizlilik denetimi için); sırayla bağış, karekodlar, vaaz, vakıf. */
+export interface KarekodYukleri { bagis: string; karekodlar: string[]; vaaz: string | null; vakif?: string[] }
 
 /** Menünün bütün verisi. Alanlar tek tek seçilir; `site`in geri kalanı (din görevlisinin numarası, e-postası, WhatsApp kullanıcı adı)
  *  buraya hiçbir yoldan giremez. `qrUret` metni SVG metnine çevirir (derlemede `qrcode`). */
@@ -189,6 +233,15 @@ export async function bilgiGovdesiKur(g: BilgiGirdisi, qrUret: (metin: string) =
   const epc = epcYuku(g.site.banka);
   const karekodlar = karekodListesi(g.site);
   const vaaz = sonVaaz(g.vaazlar);
+  const vakifHizmetleri: VakifHizmetiGirdisi[] = await Promise.all(VAKIF_HIZMETLERI_TANIM.map(async (v) => ({
+    id: v.id,
+    simge: v.simge,
+    ad: { tr: v.ad.tr, fr: v.ad.fr },
+    aciklama: { tr: v.aciklama.tr, fr: v.aciklama.fr },
+    alan: v.alan,
+    adres: v.adres,
+    qr: await qrUret(v.adres),
+  })));
   const govde: BilgiGovdesi = {
     derleme: g.derleme,
     iletisim: iletisimBloku(g.site),
@@ -200,13 +253,22 @@ export async function bilgiGovdesiKur(g: BilgiGirdisi, qrUret: (metin: string) =
       if (d.bitis) o.bitis = d.bitis;
       return o;
     }),
+    vakifHizmetleri,
   };
   if (vaaz) {
     const adres = vaazAdresi(vaaz.id);
     const fr = g.vaazFrBasligi ? g.vaazFrBasligi(vaaz.id) : undefined;
     govde.vaaz = { baslik: fr ? { tr: vaaz.baslik, fr } : { tr: vaaz.baslik }, tarih: vaaz.tarih, adres, qr: await qrUret(adres) };
   }
-  return { govde, yukler: { bagis: epc, karekodlar: karekodlar.map((k) => k.adres), vaaz: govde.vaaz ? govde.vaaz.adres : null } };
+  return {
+    govde,
+    yukler: {
+      bagis: epc,
+      karekodlar: karekodlar.map((k) => k.adres),
+      vaaz: govde.vaaz ? govde.vaaz.adres : null,
+      vakif: vakifHizmetleri.map((v) => v.adres),
+    },
+  };
 }
 
 /* ------------------------------------------------------------------------------------------------ gizlilik denetimi */
@@ -228,7 +290,12 @@ const TELEFON_KALIBI = /\+\s?\d[\d\s().-]{6,}\d/g;
 export function bilgiBulgulari(govde: unknown, yukler: KarekodYukleri | null, yasakli: readonly string[], camiHatti: string): string[] {
   const tum: string[] = [];
   metinler(govde, '', tum);
-  if (yukler) { tum.push(yukler.bagis); for (const k of yukler.karekodlar) tum.push(k); if (yukler.vaaz) tum.push(yukler.vaaz); }
+  if (yukler) {
+    tum.push(yukler.bagis);
+    for (const k of yukler.karekodlar) tum.push(k);
+    if (yukler.vaaz) tum.push(yukler.vaaz);
+    if (yukler.vakif) for (const v of yukler.vakif) tum.push(v);
+  }
   const bulgu: string[] = [];
   const cami = rakamlar(camiHatti);
   for (const s of tum) {
@@ -273,12 +340,18 @@ export function bilgiGecerli(x: unknown): x is BilgiGovdesi {
     const v = x.vaaz;
     if (!nesne(v) || !nesne(v.baslik) || !metin(v.baslik.tr) || !metin(v.tarih) || !metin(v.adres) || !svgGuvenliMi(v.qr)) return false;
   }
+  if (x.vakifHizmetleri !== undefined) {
+    if (!Array.isArray(x.vakifHizmetleri)) return false;
+    for (const v of x.vakifHizmetleri) {
+      if (!nesne(v) || !metin(v.id) || (v.simge !== 'yurtdisi' && v.simge !== 'kuyu' && v.simge !== 'kurban' && v.simge !== 'bdv') || !cift(v.ad) || !cift(v.aciklama) || !metin(v.alan) || !adresGuvenliMi(v.adres) || !svgGuvenliMi(v.qr)) return false;
+    }
+  }
   return true;
 }
 
-export type MenuKutuId = 'vakit' | 'duyuru' | 'din' | 'bagis' | 'kare' | 'vaaz' | 'iletisim';
+export type MenuKutuId = 'vakit' | 'duyuru' | 'din' | 'vakif' | 'bagis' | 'kare' | 'vaaz' | 'iletisim';
 
-const TUM_KUTULAR: readonly MenuKutuId[] = ['vakit', 'duyuru', 'din', 'bagis', 'kare', 'vaaz', 'iletisim'];
+const TUM_KUTULAR: readonly MenuKutuId[] = ['vakit', 'duyuru', 'din', 'vakif', 'bagis', 'kare', 'vaaz', 'iletisim'];
 
 /** Ana menüde gösterilecek kutular. `bilgi` henüz gelmemişse (ya da ağ hatası varsa) bütün kutular görünür ki Ulu Camii'nde
  *  geçici hata durumu tutarlı kalsın; `bilgi` yüklendikten sonra camiye özgü boş/null bölümler (platform camilerinde IBAN,
@@ -286,6 +359,7 @@ const TUM_KUTULAR: readonly MenuKutuId[] = ['vakit', 'duyuru', 'din', 'bagis', '
 export function etkinMenuKutulari(bilgi: BilgiGovdesi | null): MenuKutuId[] {
   if (!bilgi) return TUM_KUTULAR.slice();
   const kutular: MenuKutuId[] = ['vakit', 'duyuru', 'din'];
+  if (bilgi.vakifHizmetleri && bilgi.vakifHizmetleri.length > 0) kutular.push('vakif');
   if (bilgi.bagis !== null) kutular.push('bagis');
   if (bilgi.karekodlar.length > 0) kutular.push('kare');
   if (bilgi.vaaz !== null) kutular.push('vaaz');

@@ -43,7 +43,7 @@ export interface BilgiMenusu {
   acikMi: () => boolean;
 }
 
-type SayfaId = 'ana' | 'vakit' | 'duyuru' | 'din' | 'bagis' | 'kare' | 'vaaz' | 'iletisim';
+type SayfaId = 'ana' | 'vakit' | 'duyuru' | 'din' | 'vakif' | 'bagis' | 'kare' | 'vaaz' | 'iletisim';
 
 const FR = (e: HTMLElement): HTMLElement => { e.setAttribute('lang', 'fr'); return e; };
 const iki = (tr: string, fr: string, sinif = ''): HTMLElement => {
@@ -59,6 +59,11 @@ const SIMGE: Record<string, string> = {
   vakit: S('<circle cx="24" cy="24" r="17"/><path d="M24 12v12l8 5"/>'),
   duyuru: S('<path d="M8 19v10h8l16 9V10l-16 9z"/><path d="M38 18c2 2 2 10 0 12"/>'),
   din: S('<path d="M31 7a17 17 0 1 0 10 28A14 14 0 0 1 31 7z"/><path d="M36 10l1.5 3.5L41 15l-3.5 1.5L36 20l-1.5-3.5L31 15l3.5-1.5z"/>'),
+  vakif: S('<path d="M24 7c0 0-13 14.5-13 23a13 13 0 0 0 26 0C37 21.5 24 7 24 7z"/><path d="M18 31a6 6 0 0 0 6 6"/>'),
+  yurtdisi: S('<circle cx="24" cy="24" r="16"/><ellipse cx="24" cy="24" rx="7" ry="16"/><path d="M8 24h32M11 16h26M11 32h26"/>'),
+  kuyu: S('<path d="M24 7c0 0-12 13.5-12 22a12 12 0 0 0 24 0C36 20.5 24 7 24 7z"/><path d="M18 30a6 6 0 0 0 6 5"/>'),
+  kurban: S('<path d="M29 9a15 15 0 1 0 9 25A12 12 0 0 1 29 9z"/><path d="M34 13l1.4 3.1L38.5 17.5l-3.1 1.4L34 22l-1.4-3.1-3.1-1.4 3.1-1.4z"/>'),
+  bdv: S('<path d="M10 38h28M14 38V26c0-7 5-12 10-16 5 4 10 9 10 16v12"/><path d="M24 7v4M20 38v-8a4 4 0 0 1 8 0v8"/>'),
   bagis: S('<ellipse cx="24" cy="13" rx="14" ry="6"/><path d="M10 13v10c0 3.3 6.3 6 14 6s14-2.7 14-6V13"/><path d="M10 23v10c0 3.3 6.3 6 14 6s14-2.7 14-6V23"/>'),
   kare: S('<rect x="6" y="6" width="14" height="14" rx="2"/><rect x="28" y="6" width="14" height="14" rx="2"/><rect x="6" y="28" width="14" height="14" rx="2"/><path d="M28 28h5v5h-5zM37 28h5M28 38h5M37 37h5v5h-5z"/>'),
   vaaz: S('<path d="M24 12c-4-3-10-4-16-3v26c6-1 12 0 16 3 4-3 10-4 16-3V9c-6-1-12 0-16 3z"/><path d="M24 12v26"/>'),
@@ -77,6 +82,7 @@ const KUTULAR: Array<{ id: Exclude<SayfaId, 'ana'>; tr: string; fr: string }> = 
   { id: 'vakit', tr: 'Haftalık vakit tablosu', fr: 'Horaires de la semaine' },
   { id: 'duyuru', tr: 'Duyurular', fr: 'Annonces' },
   { id: 'din', tr: 'Dinî günler', fr: 'Jours religieux' },
+  { id: 'vakif', tr: 'TDV · Hayır Hizmetleri', fr: 'TDV · Actions humanitaires' },
   { id: 'bagis', tr: 'Bağış', fr: 'Faire un don' },
   { id: 'kare', tr: 'Karekodlar', fr: 'Codes QR' },
   { id: 'vaaz', tr: 'Cuma vaazı', fr: 'Prédication' },
@@ -313,6 +319,26 @@ export function bilgiMenuKur(ekran: HTMLElement, b: MenuBaglami): BilgiMenusu {
     return k;
   }
 
+  function vakifCiz(kok: HTMLElement): void {
+    if (!bilgi) return bos(kok, YOK);
+    const liste = bilgi.vakifHizmetleri;
+    if (!liste || !liste.length) return bos(kok, { tr: 'Vakıf hizmeti şu an yok', fr: 'Information indisponible pour le moment' });
+    kok.appendChild(iki('Telefonunuzun kamerasıyla okutarak açabilirsiniz', 'Scannez le code QR avec votre téléphone', 'bm-not ortala bm-vakif-not'));
+    const izgara = el('div', 'bm-vakiflar');
+    for (const v of liste) {
+      const kart = el('article', 'bm-vakif');
+      const bas = el('div', 'bm-vakif-bas');
+      simgeEkle(bas, v.simge);
+      bas.appendChild(iki(v.ad.tr, v.ad.fr, 'bm-vakif-ad'));
+      kart.appendChild(bas);
+      kart.appendChild(karekodKutusu(v.qr, 'bm-qr bm-vakif-qr'));
+      kart.appendChild(iki(v.aciklama.tr, v.aciklama.fr, 'bm-vakif-aciklama'));
+      kart.appendChild(el('span', 'bm-vakif-alan', v.alan));
+      izgara.appendChild(kart);
+    }
+    kok.appendChild(izgara);
+  }
+
   function bagisCiz(kok: HTMLElement): void {
     if (!bilgi || !bilgi.bagis) return bos(kok, YOK);
     const g = bilgi.bagis;
@@ -380,7 +406,7 @@ export function bilgiMenuKur(ekran: HTMLElement, b: MenuBaglami): BilgiMenusu {
     kok.appendChild(liste);
   }
 
-  const CIZIM: Record<Exclude<SayfaId, 'ana'>, (k: HTMLElement) => void> = { vakit: vakitCiz, duyuru: duyuruCiz, din: dinCiz, bagis: bagisCiz, kare: kareCiz, vaaz: vaazCiz, iletisim: iletisimCiz };
+  const CIZIM: Record<Exclude<SayfaId, 'ana'>, (k: HTMLElement) => void> = { vakit: vakitCiz, duyuru: duyuruCiz, din: dinCiz, vakif: vakifCiz, bagis: bagisCiz, kare: kareCiz, vaaz: vaazCiz, iletisim: iletisimCiz };
 
   /** Sayfayı baştan çizer (hata menüyü ve ekranı bozmaz: sayfa yerine «bilgi alınamıyor» yazılır). */
   function goster(s: SayfaId, duyuru: number): void {

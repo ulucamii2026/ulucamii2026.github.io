@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import QRCode from 'qrcode';
 import {
-  BAGIS_METNI, BOSTA_KAPANMA_MS, SITE_KOKU, adresGuvenliMi, bilgiBulgulari, bilgiGecerli, bilgiGovdesiKur, epcYuku, etkinMenuKutulari, haftalikGunler, iletisimBloku,
+  BAGIS_METNI, BOSTA_KAPANMA_MS, SITE_KOKU, VAKIF_HIZMETLERI_TANIM, adresGuvenliMi, bilgiBulgulari, bilgiGecerli, bilgiGovdesiKur, epcYuku, etkinMenuKutulari, haftalikGunler, iletisimBloku,
   karekodListesi, menuGorunsunMu, siradakiAnahtari, sonVaaz, svgGuvenliMi, vaazAdresi, vakitGirdiMi, yaklasanDiniGunler,
 } from '../src/lib/ekran/bilgi.ts';
 import { DINI_GUNLER } from '../src/lib/dinigunler.ts';
@@ -156,11 +156,13 @@ async function canliGovde() {
   }, qrUret);
 }
 
-test('yayımlanan menü verisi: şekil, dört karekod, vaaz, dinî günler ve istemci doğrulaması', async () => {
+test('yayımlanan menü verisi: şekil, dört karekod, vaaz, dinî günler, vakıf hizmetleri ve istemci doğrulaması', async () => {
   const { govde, yukler } = await canliGovde();
-  assert.deepEqual(Object.keys(govde).sort(), ['bagis', 'derleme', 'diniGunler', 'iletisim', 'karekodlar', 'vaaz']);
+  assert.deepEqual(Object.keys(govde).sort(), ['bagis', 'derleme', 'diniGunler', 'iletisim', 'karekodlar', 'vaaz', 'vakifHizmetleri']);
   assert.deepEqual(Object.keys(govde.bagis).sort(), ['banka', 'bic', 'hesapAdi', 'iban', 'qr']);
   assert.equal(govde.karekodlar.length, 4);
+  assert.equal(govde.vakifHizmetleri.length, VAKIF_HIZMETLERI_TANIM.length);
+  assert.deepEqual(yukler.vakif, VAKIF_HIZMETLERI_TANIM.map((v) => v.adres));
   assert.equal(yukler.bagis, epcYuku(SITE.banka));
   assert.equal(govde.vaaz.adres, yukler.vaaz);
   assert.equal(govde.vaaz.baslik.fr, 'Titre de test');
@@ -168,6 +170,8 @@ test('yayımlanan menü verisi: şekil, dört karekod, vaaz, dinî günler ve is
   for (const d of govde.diniGunler) assert.deepEqual(Object.keys(d).filter((k) => !['bitis'].includes(k)).sort(), ['ad', 'hicri', 'tarih', 'tur']);
   assert.equal(bilgiGecerli(govde), true);
   assert.equal(bilgiGecerli({ ...govde, bagis: { ...govde.bagis, qr: '<svg onload="x"></svg>' } }), false);
+  assert.equal(bilgiGecerli({ ...govde, vakifHizmetleri: [{ ...govde.vakifHizmetleri[0], adres: 'http://tdv.org/' }] }), false);
+  assert.equal(bilgiGecerli({ ...govde, vakifHizmetleri: [{ ...govde.vakifHizmetleri[0], qr: '<svg><script/></svg>' }] }), false);
   assert.equal(bilgiGecerli({ ...govde, karekodlar: 'yok' }), false);
   assert.equal(bilgiGecerli(null), false);
   // Karekodlar siyah/beyaz: gece temasında da taranır.
@@ -220,7 +224,7 @@ test('menü kodu istemci paketine karekod kitaplığı sokmaz; bilgi.json önbel
   if (existsSync(new URL('../public/ekran/ekran.js', import.meta.url))) assert.doesNotMatch(oku('public/ekran/ekran.js'), /errorCorrectionLevel|QRCode/);
 });
 
-test('platform camisi bilgi.json: iletisim ve bagis null iken geçerli; etkinMenuKutulari yalnız çalışan 3 kutuyu verir', async () => {
+test('platform camisi bilgi.json: iletisim ve bagis null iken geçerli; etkinMenuKutulari vakifHizmetleri varsa 4, yoksa 3 kutu verir', async () => {
   const platform = {
     derleme: '2026-12-12T00:00:00.000Z',
     iletisim: null,
@@ -234,8 +238,9 @@ test('platform camisi bilgi.json: iletisim ve bagis null iken geçerli; etkinMen
   assert.equal(bilgiGecerli({ ...platform, bagis: undefined }), false, 'undefined reddedilir');
   assert.equal(bilgiGecerli({ ...platform, iletisim: 'bozuk' }), false);
   assert.equal(bilgiGecerli({ ...platform, bagis: {} }), false);
-  assert.deepEqual(etkinMenuKutulari(null), ['vakit', 'duyuru', 'din', 'bagis', 'kare', 'vaaz', 'iletisim']);
+  assert.deepEqual(etkinMenuKutulari(null), ['vakit', 'duyuru', 'din', 'vakif', 'bagis', 'kare', 'vaaz', 'iletisim']);
   assert.deepEqual(etkinMenuKutulari(platform), ['vakit', 'duyuru', 'din']);
   const { govde } = await canliGovde();
-  assert.deepEqual(etkinMenuKutulari(govde), ['vakit', 'duyuru', 'din', 'bagis', 'kare', 'vaaz', 'iletisim']);
+  assert.deepEqual(etkinMenuKutulari({ ...platform, vakifHizmetleri: govde.vakifHizmetleri }), ['vakit', 'duyuru', 'din', 'vakif']);
+  assert.deepEqual(etkinMenuKutulari(govde), ['vakit', 'duyuru', 'din', 'vakif', 'bagis', 'kare', 'vaaz', 'iletisim']);
 });

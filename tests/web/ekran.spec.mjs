@@ -2522,7 +2522,7 @@ test.describe('hareket ve süs', () => {
    eklenmez. Görüntüler EKRAN_GORSEL_KLASOR doğruysa o klasöre yazılır (depoya girmez). */
 test.describe('dokunmatik bilgi menüsü', () => {
   const SITE = parseYaml(readFileSync(resolve(process.cwd(), 'src/content/ayarlar/site.yaml'), 'utf8')).site;
-  const KUTULAR = ['vakit', 'duyuru', 'din', 'bagis', 'kare', 'vaaz', 'iletisim'];
+  const KUTULAR = ['vakit', 'duyuru', 'din', 'vakif', 'bagis', 'kare', 'vaaz', 'iletisim'];
   const ZAMAN = () => an(ornek, '12:00');
 
   async function ac(page, { zaman = ZAMAN(), adres = '/ekran/?dokunma=1', menu = true, vakitBekle = true } = {}) {
@@ -2686,12 +2686,12 @@ test.describe('dokunmatik bilgi menüsü', () => {
     }
   });
 
-  test('ana sayfa: yedi büyük kutu (TR üstte, FR altta), Kapat var, Geri yok; ölçüler', async ({ page }) => {
+  test('ana sayfa: sekiz büyük kutu (2×4 simetrik, TR üstte, FR altta), Kapat var, Geri yok; ölçüler', async ({ page }) => {
     await ac(page);
     const kutular = page.locator('.bm-kutu');
-    await expect(kutular).toHaveCount(7);
-    const beklenen = [['Haftalık vakit tablosu', 'Horaires de la semaine'], ['Duyurular', 'Annonces'], ['Dinî günler', 'Jours religieux'], ['Bağış', 'Faire un don'], ['Karekodlar', 'Codes QR'], ['Cuma vaazı', 'Prédication'], ['İletişim', 'Contact']];
-    for (let i = 0; i < 7; i++) {
+    await expect(kutular).toHaveCount(8);
+    const beklenen = [['Haftalık vakit tablosu', 'Horaires de la semaine'], ['Duyurular', 'Annonces'], ['Dinî günler', 'Jours religieux'], ['TDV · Hayır Hizmetleri', 'TDV · Actions humanitaires'], ['Bağış', 'Faire un don'], ['Karekodlar', 'Codes QR'], ['Cuma vaazı', 'Prédication'], ['İletişim', 'Contact']];
+    for (let i = 0; i < 8; i++) {
       await expect(kutular.nth(i).locator('.tr')).toHaveText(beklenen[i][0]);
       await expect(kutular.nth(i).locator('.fr')).toHaveText(beklenen[i][1]);
       const tr = await kutular.nth(i).locator('.tr').boundingBox();
@@ -2716,7 +2716,7 @@ test.describe('dokunmatik bilgi menüsü', () => {
       await olcuDenetle(page);
       await gorselKaydet(page, `menu-${id}.png`);
       await page.locator('.bm-geri').click();
-      await expect(page.locator('.bm-kutu')).toHaveCount(7);
+      await expect(page.locator('.bm-kutu')).toHaveCount(8);
       await sayfaAc(page, id);
       await page.locator('.bm-kapat').click();
       await expect(page.locator('.bilgi-menu')).toBeHidden();
@@ -2783,7 +2783,7 @@ test.describe('dokunmatik bilgi menüsü', () => {
     await page.locator('.bm-geri').click();
     await expect(satirlar).toHaveCount(2);
     await page.locator('.bm-geri').click();
-    await expect(page.locator('.bm-kutu')).toHaveCount(7);
+    await expect(page.locator('.bm-kutu')).toHaveCount(8);
   });
 
   test('tam boy afiş sırasında düğme afişin üstünde kalır, dokununca menü açılır', async ({ page }) => {
@@ -2797,7 +2797,7 @@ test.describe('dokunmatik bilgi menüsü', () => {
     await gorselKaydet(page, 'menu-tam-afis-dugme.png');
     await page.locator('.bilgi-dugme').click();
     await expect(page.locator('.bilgi-menu')).toBeVisible();
-    await expect(page.locator('.bm-kutu')).toHaveCount(7);
+    await expect(page.locator('.bm-kutu')).toHaveCount(8);
   });
 
   test('duyuru yoksa «Şu an duyuru yok · Aucune annonce» yazılır', async ({ page }) => {
@@ -2881,7 +2881,7 @@ test.describe('dokunmatik bilgi menüsü', () => {
   test('bilgi.json alınamazsa bağış, karekod, vaaz ve iletişim «Bilgi şu an alınamıyor» der; menü ve ekran çökmez', async ({ page }) => {
     await page.route('**/ekran/bilgi.json', (r) => r.fulfill({ status: 500, body: 'x' }));
     await ac(page);
-    for (const id of ['bagis', 'kare', 'vaaz', 'iletisim', 'din']) {
+    for (const id of ['vakif', 'bagis', 'kare', 'vaaz', 'iletisim', 'din']) {
       await sayfaAc(page, id);
       await expect(page.locator('.bm-bos .tr')).toHaveText('Bilgi şu an alınamıyor');
       await page.locator('.bm-geri').click();
@@ -2902,7 +2902,7 @@ test.describe('dokunmatik bilgi menüsü', () => {
     await expect(page.locator('#ekran')).not.toHaveAttribute('data-menu', /./);
     // Yeniden açılınca ana sayfadan başlar ve süre yeniden işler.
     await page.locator('.bilgi-dugme').click();
-    await expect(page.locator('.bm-kutu')).toHaveCount(7);
+    await expect(page.locator('.bm-kutu')).toHaveCount(8);
     await page.clock.runFor(61_000);
     await expect(page.locator('.bilgi-menu')).toBeHidden();
   });
@@ -3002,5 +3002,50 @@ test.describe('dokunmatik bilgi menüsü', () => {
     for (const sizinti of ['Ulu Camii', 'Marche-en-Famenne', '11890', 'ulucamii.be', '+32 472 98 50 73', SITE.banka.iban]) {
       expect(tum).not.toContain(sizinti);
     }
+  });
+
+  test('TDV hayır hizmetleri: 4 kart ve beyaz zeminli karekodlar (açık/koyu tema); platform camisi 4 kutu 2×2 simetrik', async ({ page }) => {
+    await ac(page);
+    await sayfaAc(page, 'vakif');
+    await expect(page.locator('.bm-vakif')).toHaveCount(4);
+    await expect(page.locator('.bm-vakif .bm-qr svg')).toHaveCount(4);
+    await expect(page.locator('.bm-vakif-alan')).toHaveText(['tdv.org', 'bagis.tdv.org', 'bagis.tdv.org', 'bagis.diyanet.be']);
+    expect(await page.locator('.bm-vakif .bm-qr').first().evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(255, 255, 255)');
+    await olcuDenetle(page);
+    await gorselKaydet(page, 'bertrix-tdv-sayfasi.png');
+
+    // Koyu tema: karekodlar yine beyaz zeminde, taşma yok
+    await page.clock.setSystemTime(an(ornek, ornek.aksam, 40));
+    await page.clock.runFor(61_000);
+    await expect(page.locator('#ekran')).toHaveAttribute('data-tema', 'koyu');
+    await page.locator('.bilgi-dugme').click();
+    await sayfaAc(page, 'vakif');
+    expect(await page.locator('.bm-vakif .bm-qr').first().evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(255, 255, 255)');
+    await olcuDenetle(page);
+
+    // Platform camisi: vakifHizmetleri varken 4 kutu (2×2 simetrik, eşit genişlikte)
+    const gercekBilgi = await page.evaluate(() => fetch('/ekran/bilgi.json').then((y) => y.json()));
+    const platformBilgi = {
+      derleme: '2026-12-12T00:00:00.000Z',
+      iletisim: null,
+      bagis: null,
+      karekodlar: [],
+      vaaz: null,
+      diniGunler: gercekBilgi.diniGunler,
+      vakifHizmetleri: gercekBilgi.vakifHizmetleri,
+    };
+    const p2 = await page.context().newPage();
+    await p2.route('**/ekran/bilgi.json', (r) => r.fulfill({ json: platformBilgi }));
+    await ac(p2);
+    const kutular = p2.locator('.bm-kutu');
+    await expect(kutular).toHaveCount(4);
+    await expect(kutular.locator('.tr')).toHaveText(['Haftalık vakit tablosu', 'Duyurular', 'Dinî günler', 'TDV · Hayır Hizmetleri']);
+    const b2 = await kutular.nth(2).boundingBox();
+    const b3 = await kutular.nth(3).boundingBox();
+    expect(Math.abs(b2.width - b3.width), '2×2 simetrik alt satır').toBeLessThan(2);
+    expect(Math.abs(b2.y - b3.y), '3. ve 4. kutu aynı satırda').toBeLessThan(2);
+    await olcuDenetle(p2);
+    await gorselKaydet(p2, 'bertrix-menu-4kutu.png');
+    await p2.close();
   });
 });
