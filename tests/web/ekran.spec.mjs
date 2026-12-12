@@ -2148,9 +2148,23 @@ const KANDIL_DURUMLARI = [
   { ad: '10-aralik-12', t: '2026-12-10T12:00:00+01:00', tr: 'Bugün: Üç Ayların Başlangıcı · Bu akşam Regaib Kandili', fr: `Aujourd’hui${NB}: Début des trois mois bénis · Ce soir${NB}: Nuit de Raghaïb` },
   { ad: '10-aralik-20', t: '2026-12-10T20:00:00+01:00', tr: 'Bugün: Üç Ayların Başlangıcı · Bu gece Regaib Kandili — Kandiliniz mübarek olsun', fr: `Aujourd’hui${NB}: Début des trois mois bénis · Cette nuit${NB}: Nuit de Raghaïb — Nuit bénie` },
 ];
+const KANDIL_VAKITLERI = [
+  { tarih: '2026-12-05', hicri: '26 Cemaziyelahir 1448', imsak: '06:25', gunes: '08:17', ogle: '12:35', ikindi: '14:23', aksam: '16:43', yatsi: '18:22' },
+  { tarih: '2026-12-06', hicri: '27 Cemaziyelahir 1448', imsak: '06:25', gunes: '08:17', ogle: '12:35', ikindi: '14:23', aksam: '16:43', yatsi: '18:22' },
+  { tarih: '2026-12-07', hicri: '28 Cemaziyelahir 1448', imsak: '06:25', gunes: '08:17', ogle: '12:35', ikindi: '14:23', aksam: '16:43', yatsi: '18:22' },
+  { tarih: '2026-12-08', hicri: '29 Cemaziyelahir 1448', imsak: '06:25', gunes: '08:17', ogle: '12:35', ikindi: '14:23', aksam: '16:43', yatsi: '18:22' },
+  { tarih: '2026-12-09', hicri: '30 Cemaziyelahir 1448', imsak: '06:26', gunes: '08:19', ogle: '12:36', ikindi: '14:23', aksam: '16:43', yatsi: '18:22' },
+  { tarih: '2026-12-10', hicri: '1 Recep 1448', imsak: '06:27', gunes: '08:20', ogle: '12:36', ikindi: '14:23', aksam: '16:43', yatsi: '18:22' },
+  { tarih: '2026-12-11', hicri: '2 Recep 1448', imsak: '06:28', gunes: '08:21', ogle: '12:37', ikindi: '14:23', aksam: '16:43', yatsi: '18:22' },
+  { tarih: '2026-12-12', hicri: '3 Recep 1448', imsak: '06:29', gunes: '08:22', ogle: '12:37', ikindi: '14:23', aksam: '16:43', yatsi: '18:22' },
+  { tarih: '2026-12-13', hicri: '4 Recep 1448', imsak: '06:29', gunes: '08:22', ogle: '12:37', ikindi: '14:23', aksam: '16:43', yatsi: '18:22' },
+];
 for (const [boyutAdi, boyut, duzen] of [['yatay-1920x1080', { width: 1920, height: 1080 }, 'yatay'], ['dikey-1080x1920', { width: 1080, height: 1920 }, 'dikey']]) {
   test.describe(`dinî gün şeridi: ${boyutAdi}`, () => {
     test.use({ viewport: boyut });
+    test.beforeEach(async ({ page }) => {
+      await page.route(VAKIT_AKISI, (r) => r.fulfill({ json: vakitAkisi(KANDIL_VAKITLERI) }));
+    });
     for (const d of KANDIL_DURUMLARI) {
       test(`${d.ad}: metin, yerleşim ve çakışmama`, async ({ page }) => {
         await page.clock.install({ time: new Date(d.t) });
@@ -2197,7 +2211,6 @@ for (const [boyutAdi, boyut, duzen] of [['yatay-1920x1080', { width: 1920, heigh
 
     test('şerit yokken yer tutmaz: kandilsiz gün', async ({ page }) => {
       await page.clock.install({ time: new Date('2026-12-06T12:00:00+01:00') });
-      await page.route(VAKIT_AKISI, (r) => r.fulfill({ json: vakitAkisi(['2026-12-05', '2026-12-06', '2026-12-07'].map((tarih) => ({ ...kaynak.gunler[0], tarih }))) }));
       await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: KANDIL_AKISI() }));
       await page.goto('/ekran/');
       await expect(page.locator('[data-alan="vakitler"] .vakit').first()).toBeVisible();
