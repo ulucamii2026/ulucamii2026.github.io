@@ -19,6 +19,7 @@ import { BOSTA_KAPANMA_MS, bilgiGecerli, etkinMenuKutulari, haftalikGunler, yakl
 export const BILGI_YOLU = './bilgi.json';
 import { el } from './gorunum.ts';
 import { METIN, VAKIT_ADLARI } from './metinler.ts';
+import { ortakEkranYolu } from './onbellek.ts';
 
 export interface MenuBaglami {
   ekranId: EkranId;
@@ -73,75 +74,19 @@ const SIMGE: Record<string, string> = {
   bilgi: S('<circle cx="24" cy="24" r="18"/><path d="M24 22v12M24 14.5v.5"/>'),
 };
 
-/** TDV · Hayır Hizmetleri kartları için zengin renkli vektörel yardım sahneleri (insan yüzü/figürü ve kalp YOK). */
-const SAHNE = (ic: string): string => '<svg viewBox="0 0 460 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' + ic + '</svg>';
-const VAKIF_SAHNE: Record<string, string> = {
-  yurtdisi: SAHNE(
-    '<defs><linearGradient id="vs-y-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5d101c"/><stop offset="55%" stop-color="#9b1a29"/><stop offset="100%" stop-color="#380a14"/></linearGradient>'
-    + '<linearGradient id="vs-y-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f6dc8d"/><stop offset="100%" stop-color="#c8942d"/></linearGradient></defs>'
-    + '<rect width="460" height="176" fill="url(#vs-y-bg)"/>'
-    + '<circle cx="382" cy="46" r="30" fill="#f6dc8d" fill-opacity=".16"/>'
-    + '<path d="M388 29a19 19 0 1 0 0 34 15 15 0 1 1 0-34z" fill="#f6dc8d"/>'
-    + '<ellipse cx="230" cy="176" rx="260" ry="52" fill="#2a0810" fill-opacity=".55"/>'
-    + '<path d="M36 144c56-24 128-36 194-36s138 12 194 36" fill="none" stroke="#f6dc8d" stroke-opacity=".35" stroke-width="2" stroke-dasharray="6 6"/>'
-    + '<path d="M168 150V100c0-26 26-44 62-56 36 12 62 30 62 56v50z" fill="#26080f" stroke="#f6dc8d" stroke-width="2.2"/>'
-    + '<path d="M230 33v11" stroke="#f6dc8d" stroke-width="2.4" stroke-linecap="round"/>'
-    + '<path d="M233 17a9 9 0 1 0 0 16 7 7 0 1 1 0-16z" fill="#f6dc8d"/>'
-    + '<rect x="132" y="54" width="14" height="96" rx="3" fill="#26080f" stroke="#f6dc8d" stroke-width="2"/><polygon points="130,56 139,34 148,56" fill="url(#vs-y-g)"/>'
-    + '<rect x="314" y="54" width="14" height="96" rx="3" fill="#26080f" stroke="#f6dc8d" stroke-width="2"/><polygon points="312,56 321,34 330,56" fill="url(#vs-y-g)"/>'
-    + '<path d="M210 150v-28c0-11 9-20 20-20s20 9 20 20v28z" fill="url(#vs-y-g)"/>'
-    + '<rect x="48" y="114" width="58" height="38" rx="6" fill="#f5e6c8" stroke="#c8942d" stroke-width="2.4"/>'
-    + '<rect x="48" y="114" width="58" height="11" rx="4" fill="#d49b35"/>'
-    + '<rect x="354" y="118" width="54" height="34" rx="6" fill="#f5e6c8" stroke="#c8942d" stroke-width="2.4"/>'
-    + '<rect x="354" y="118" width="54" height="10" rx="4" fill="#d49b35"/>'
-    + '<circle cx="88" cy="40" r="2.5" fill="#f6dc8d"/><circle cx="114" cy="26" r="2" fill="#f6dc8d"/><circle cx="338" cy="30" r="2" fill="#f6dc8d"/>'
-  ),
-  kuyu: SAHNE(
-    '<defs><linearGradient id="vs-k-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0b3b49"/><stop offset="60%" stop-color="#146c78"/><stop offset="100%" stop-color="#0d4b52"/></linearGradient>'
-    + '<linearGradient id="vs-k-su" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#7ce8ff"/><stop offset="50%" stop-color="#c9f7ff"/><stop offset="100%" stop-color="#5cd6f2"/></linearGradient></defs>'
-    + '<rect width="460" height="176" fill="url(#vs-k-bg)"/>'
-    + '<circle cx="386" cy="44" r="26" fill="#ffd97d" fill-opacity=".85"/>'
-    + '<circle cx="386" cy="44" r="38" fill="#ffd97d" fill-opacity=".2"/>'
-    + '<path d="M0 144c65-16 140-20 230-14 90 6 165-2 230-16v62H0z" fill="#c99f58" fill-opacity=".42"/>'
-    + '<path d="M168 148V74c0-26 24-44 62-44s62 18 62 44v74z" fill="#f3ebd8" stroke="#d4af37" stroke-width="3"/>'
-    + '<path d="M186 148V82c0-18 18-32 44-32s44 14 44 32v66z" fill="#0d404d"/>'
-    + '<rect x="196" y="18" width="68" height="16" rx="3" fill="#1e3c5a" stroke="#7ce8ff" stroke-width="2"/>'
-    + '<path d="M214 18v16M230 18v16M246 18v16" stroke="#7ce8ff" stroke-opacity=".6" stroke-width="1.5"/>'
-    + '<rect x="223" y="88" width="14" height="10" rx="2" fill="#d4af37"/>'
-    + '<path d="M230 98c0 24-2 38-2 50M224 102c-8 16-10 30-10 46M236 102c8 16 10 30 10 46" fill="none" stroke="url(#vs-k-su)" stroke-width="4.5" stroke-linecap="round"/>'
-    + '<ellipse cx="230" cy="152" rx="74" ry="15" fill="#46c9e8" stroke="#c9f7ff" stroke-width="2.5"/>'
-    + '<ellipse cx="230" cy="152" rx="44" ry="7" fill="none" stroke="#ffffff" stroke-opacity=".75" stroke-width="2"/>'
-    + '<path d="M88 150V96c0-18-16-28-36-26M88 106c6-20 22-30 40-26M88 118c-16-12-32-12-46-2" fill="none" stroke="#62c48c" stroke-width="4" stroke-linecap="round"/>'
-    + '<path d="M372 150V98c0-18 16-28 36-26M372 108c-6-20-22-30-40-26M372 120c16-12 32-12 46-2" fill="none" stroke="#62c48c" stroke-width="4" stroke-linecap="round"/>'
-  ),
-  kurban: SAHNE(
-    '<defs><linearGradient id="vs-q-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3f1a10"/><stop offset="55%" stop-color="#7c3818"/><stop offset="100%" stop-color="#2b120c"/></linearGradient>'
-    + '<linearGradient id="vs-q-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffe599"/><stop offset="100%" stop-color="#d49b35"/></linearGradient></defs>'
-    + '<rect width="460" height="176" fill="url(#vs-q-bg)"/>'
-    + '<circle cx="230" cy="52" r="36" fill="#ffe599" fill-opacity=".14"/>'
-    + '<path d="M236 30a22 22 0 1 0 0 36 17 17 0 1 1 0-36z" fill="url(#vs-q-g)"/>'
-    + '<polygon points="253,39 256,46 263,49 256,52 253,59 250,52 243,49 250,46" fill="#ffe599"/>'
-    + '<path d="M68 156c10-44 26-76 54-98M88 128l-16-10M98 110l-16-10M108 92l-14-10M88 128l16-6M98 110l16-6M108 92l14-6" fill="none" stroke="#f0c869" stroke-width="3.2" stroke-linecap="round"/>'
-    + '<path d="M392 156c-10-44-26-76-54-98M372 128l16-10M362 110l16-10M352 92l14-10M372 128l-16-6M362 110l-16-6M352 92l-14-6" fill="none" stroke="#f0c869" stroke-width="3.2" stroke-linecap="round"/>'
-    + '<rect x="174" y="96" width="112" height="62" rx="8" fill="#faf0dc" stroke="#d49b35" stroke-width="3"/>'
-    + '<rect x="174" y="96" width="112" height="16" rx="6" fill="#d49b35"/>'
-    + '<rect x="218" y="96" width="24" height="62" fill="#b41727"/>'
-    + '<rect x="120" y="118" width="44" height="40" rx="6" fill="#f2dfc0" stroke="#d49b35" stroke-width="2.4"/><rect x="120" y="118" width="44" height="11" rx="4" fill="#b41727"/>'
-    + '<rect x="296" y="118" width="44" height="40" rx="6" fill="#f2dfc0" stroke="#d49b35" stroke-width="2.4"/><rect x="296" y="118" width="44" height="11" rx="4" fill="#b41727"/>'
-  ),
-  bdv: SAHNE(
-    '<defs><linearGradient id="vs-b-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1a1220"/><stop offset="55%" stop-color="#6e1120"/><stop offset="100%" stop-color="#191622"/></linearGradient></defs>'
-    + '<rect width="460" height="176" fill="url(#vs-b-bg)"/>'
-    + '<g transform="translate(230,86)" fill="none" stroke="#efd47e" stroke-opacity=".35" stroke-width="2.4">'
-    + '<rect x="-48" y="-48" width="96" height="96" rx="8"/><rect x="-48" y="-48" width="96" height="96" rx="8" transform="rotate(45)"/></g>'
-    + '<path d="M146 164V88c0-32 34-54 84-66 50 12 84 34 84 66v76z" fill="#18101b" fill-opacity=".75" stroke="#efd47e" stroke-width="2.8"/>'
-    + '<circle cx="230" cy="84" r="34" fill="#8f1622" stroke="#efd47e" stroke-width="3"/>'
-    + '<path d="M244 71a18 18 0 1 0 0 26M210 80h24M210 88h22" fill="none" stroke="#fff4d2" stroke-width="3.6" stroke-linecap="round"/>'
-    + '<path d="M48 164V112c0-18 16-30 38-38 22 8 38 20 38 38v52z" fill="#24131f" stroke="#efd47e" stroke-opacity=".6" stroke-width="2"/>'
-    + '<path d="M336 164V112c0-18 16-30 38-38 22 8 38 20 38 38v52z" fill="#24131f" stroke="#efd47e" stroke-opacity=".6" stroke-width="2"/>'
-    + '<rect x="184" y="132" width="92" height="16" rx="8" fill="#efd47e" fill-opacity=".22" stroke="#efd47e" stroke-width="1.6"/>'
-  ),
+/** TDV · Hayır Hizmetleri kartları için paylaşılan illüstrasyon görselleri (SW kabuğunda çevrimdışı önbellekli). */
+const VAKIF_GORSEL: Record<string, string> = {
+  yurtdisi: ortakEkranYolu('gorsel/vakif-yurtdisi.webp'),
+  kuyu: ortakEkranYolu('gorsel/vakif-kuyu.webp'),
+  kurban: ortakEkranYolu('gorsel/vakif-kurban.webp'),
+  bdv: ortakEkranYolu('gorsel/vakif-bdv.webp'),
 };
+function vakifResmi(simge: string): HTMLImageElement {
+  const img = el('img', 'bm-vakif-img') as HTMLImageElement;
+  img.alt = '';
+  img.src = VAKIF_GORSEL[simge] || VAKIF_GORSEL.yurtdisi;
+  return img;
+}
 
 const VAKIF_DETAY_METIN: Record<string, { tr: string; fr: string }> = {
   yurtdisi: {
@@ -416,7 +361,7 @@ export function bilgiMenuKur(ekran: HTMLElement, b: MenuBaglami): BilgiMenusu {
       const v = liste[duyuruNo];
       const detay = el('article', 'bm-vakif-detay');
       const sahne = el('div', 'bm-vakif-buyuk-sahne');
-      sahne.innerHTML = VAKIF_SAHNE[v.simge] || VAKIF_SAHNE.yurtdisi;
+      sahne.appendChild(vakifResmi(v.simge));
       detay.appendChild(sahne);
       const bilgiKutusu = el('div', 'bm-vakif-detay-metin');
       bilgiKutusu.appendChild(el('b', 'bm-d-baslik tr', v.ad.tr));
@@ -451,7 +396,7 @@ export function bilgiMenuKur(ekran: HTMLElement, b: MenuBaglami): BilgiMenusu {
       kart.setAttribute('data-vakif', String(i));
       kart.setAttribute('aria-label', v.ad.tr + ' · ' + v.ad.fr);
       const sahne = el('span', 'bm-vakif-sahne');
-      sahne.innerHTML = VAKIF_SAHNE[v.simge] || VAKIF_SAHNE.yurtdisi;
+      sahne.appendChild(vakifResmi(v.simge));
       kart.appendChild(sahne);
       const alt = el('span', 'bm-vakif-alt');
       const bas = el('span', 'bm-vakif-ad');
@@ -461,6 +406,7 @@ export function bilgiMenuKur(ekran: HTMLElement, b: MenuBaglami): BilgiMenusu {
       const govdeSatir = el('span', 'bm-vakif-govde');
       const sol = el('span', 'bm-vakif-sol');
       sol.appendChild(el('span', 'tr bm-vakif-ozet', v.aciklama.tr));
+      sol.appendChild(FR(el('span', 'fr bm-vakif-ozet-fr', v.aciklama.fr)));
       sol.appendChild(el('span', 'bm-vakif-alan', v.alan));
       govdeSatir.appendChild(sol);
       govdeSatir.appendChild(karekodKutusu(v.qr, 'bm-qr bm-vakif-qr'));

@@ -29,6 +29,14 @@ if (existsSync(AFIS_KAYNAK)) {
     copyFileSync(AFIS_KAYNAK + '/' + ad, CIKTI + 'afis/' + ad);
   }
 }
+rmSync(CIKTI + 'gorsel', { recursive: true, force: true });
+const GORSEL_KAYNAK = yol('src/ekran/gorsel');
+if (existsSync(GORSEL_KAYNAK)) {
+  mkdirSync(CIKTI + 'gorsel', { recursive: true });
+  for (const ad of readdirSync(GORSEL_KAYNAK).filter((f) => f.endsWith('.webp'))) {
+    copyFileSync(GORSEL_KAYNAK + '/' + ad, CIKTI + 'gorsel/' + ad);
+  }
+}
 const FONTLAR = {
   'work-sans-latin.woff2': 'node_modules/@fontsource-variable/work-sans/files/work-sans-latin-wght-normal.woff2',
   'work-sans-latin-ext.woff2': 'node_modules/@fontsource-variable/work-sans/files/work-sans-latin-ext-wght-normal.woff2',

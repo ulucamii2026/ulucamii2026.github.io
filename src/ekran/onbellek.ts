@@ -100,3 +100,6 @@ export const akisYolu = (kapsam: string): string => kapsam + 'akis.json';
 export function surumSec(yerTutucu: string, varsayilan: string): string {
   return yerTutucu.indexOf('@@') === 0 ? varsayilan : yerTutucu;
 }
+
+/** Paylaşılan statik ekran varlığı (görsel, yazı tipi…): hem Ulu Camii'nde hem platform camilerinde /ekran/ altındadır. */
+export const ortakEkranYolu = (goreli: string): string => EKRAN_KAPSAMI + goreli.replace(/^\/+/, '');

@@ -3004,11 +3004,16 @@ test.describe('dokunmatik bilgi menüsü', () => {
     }
   });
 
-  test('TDV hayır hizmetleri: 4 renkli yardım görselli kart, detay görünümü, cami IBAN şeridi ve platform 2×2 simetrik menü', async ({ page }) => {
+  test('TDV hayır hizmetleri: 4 illüstrasyonlu TR+FR kart, detay görünümü, cami IBAN şeridi ve platform 2×2 simetrik menü', async ({ page }) => {
     await ac(page);
     await sayfaAc(page, 'vakif');
     await expect(page.locator('.bm-vakif')).toHaveCount(4);
-    await expect(page.locator('.bm-vakif-sahne svg')).toHaveCount(4);
+    await expect(page.locator('.bm-vakif-sahne img.bm-vakif-img')).toHaveCount(4);
+    await expect.poll(() => page.locator('.bm-vakif-sahne img.bm-vakif-img').evaluateAll((imgs) => imgs.every((i) => i.complete && i.naturalWidth >= 400))).toBe(true);
+    await expect(page.locator('.bm-vakif-ozet')).toHaveCount(4);
+    await expect(page.locator('.bm-vakif-ozet-fr')).toHaveCount(4);
+    await expect(page.locator('[data-vakif="1"] .bm-vakif-ozet')).toContainText('Güneş enerjili kalıcı su kuyusu ve çeşme');
+    await expect(page.locator('[data-vakif="1"] .bm-vakif-ozet-fr')).toContainText('Puits solaires durables et eau potable');
     await expect(page.locator('.bm-vakif .bm-qr svg')).toHaveCount(4);
     await expect(page.locator('.bm-vakif-alan')).toHaveText(['tdv.org', 'bagis.tdv.org', 'bagis.tdv.org', 'bagis.diyanet.be']);
     await expect(page.locator('.bm-vakif-cami-iban')).toBeVisible();
@@ -3019,7 +3024,8 @@ test.describe('dokunmatik bilgi menüsü', () => {
     // Karta dokununca büyük yardım görseli ve detay görünümü açılır; Geri 4 karta döner
     await page.locator('[data-vakif="1"]').click();
     await expect(page.locator('.bilgi-menu')).toHaveAttribute('data-sayfa', 'vakif-detay');
-    await expect(page.locator('.bm-vakif-buyuk-sahne svg')).toHaveCount(1);
+    await expect(page.locator('.bm-vakif-buyuk-sahne img.bm-vakif-img')).toHaveCount(1);
+    await expect.poll(() => page.locator('.bm-vakif-buyuk-sahne img.bm-vakif-img').evaluate((i) => i.complete && i.naturalWidth >= 400)).toBe(true);
     await expect(page.locator('.bm-vakif-detay-qr svg')).toHaveCount(1);
     await olcuDenetle(page);
     await gorselKaydet(page, 'tdv-detay.png');
