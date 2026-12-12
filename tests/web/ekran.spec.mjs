@@ -3004,17 +3004,29 @@ test.describe('dokunmatik bilgi menüsü', () => {
     }
   });
 
-  test('TDV hayır hizmetleri: 4 kart ve beyaz zeminli karekodlar (açık/koyu tema); platform camisi 4 kutu 2×2 simetrik', async ({ page }) => {
+  test('TDV hayır hizmetleri: 4 renkli yardım görselli kart, detay görünümü, cami IBAN şeridi ve platform 2×2 simetrik menü', async ({ page }) => {
     await ac(page);
     await sayfaAc(page, 'vakif');
     await expect(page.locator('.bm-vakif')).toHaveCount(4);
+    await expect(page.locator('.bm-vakif-sahne svg')).toHaveCount(4);
     await expect(page.locator('.bm-vakif .bm-qr svg')).toHaveCount(4);
     await expect(page.locator('.bm-vakif-alan')).toHaveText(['tdv.org', 'bagis.tdv.org', 'bagis.tdv.org', 'bagis.diyanet.be']);
+    await expect(page.locator('.bm-vakif-cami-iban')).toBeVisible();
     expect(await page.locator('.bm-vakif .bm-qr').first().evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(255, 255, 255)');
     await olcuDenetle(page);
-    await gorselKaydet(page, 'bertrix-tdv-sayfasi.png');
+    await gorselKaydet(page, 'tdv-resimli.png');
 
-    // Koyu tema: karekodlar yine beyaz zeminde, taşma yok
+    // Karta dokununca büyük yardım görseli ve detay görünümü açılır; Geri 4 karta döner
+    await page.locator('[data-vakif="1"]').click();
+    await expect(page.locator('.bilgi-menu')).toHaveAttribute('data-sayfa', 'vakif-detay');
+    await expect(page.locator('.bm-vakif-buyuk-sahne svg')).toHaveCount(1);
+    await expect(page.locator('.bm-vakif-detay-qr svg')).toHaveCount(1);
+    await olcuDenetle(page);
+    await gorselKaydet(page, 'tdv-detay.png');
+    await page.locator('.bm-geri').click();
+    await expect(page.locator('.bm-vakif')).toHaveCount(4);
+
+    // Koyu tema: renkli görseller ve beyaz zeminli karekodlar taşmadan sığar
     await page.clock.setSystemTime(an(ornek, ornek.aksam, 40));
     await page.clock.runFor(61_000);
     await expect(page.locator('#ekran')).toHaveAttribute('data-tema', 'koyu');
@@ -3022,8 +3034,9 @@ test.describe('dokunmatik bilgi menüsü', () => {
     await sayfaAc(page, 'vakif');
     expect(await page.locator('.bm-vakif .bm-qr').first().evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(255, 255, 255)');
     await olcuDenetle(page);
+    await gorselKaydet(page, 'tdv-resimli-gece.png');
 
-    // Platform camisi: vakifHizmetleri varken 4 kutu (2×2 simetrik, eşit genişlikte)
+    // Platform camisi (bagis null): 4 kutu 2×2 simetrik, IBAN şeridi yok; bagis doluysa (BIC/banka boş olabilir) şerit çıkar ve Bağış sayfası temiz çizilir
     const gercekBilgi = await page.evaluate(() => fetch('/ekran/bilgi.json').then((y) => y.json()));
     const platformBilgi = {
       derleme: '2026-12-12T00:00:00.000Z',
@@ -3045,7 +3058,26 @@ test.describe('dokunmatik bilgi menüsü', () => {
     expect(Math.abs(b2.width - b3.width), '2×2 simetrik alt satır').toBeLessThan(2);
     expect(Math.abs(b2.y - b3.y), '3. ve 4. kutu aynı satırda').toBeLessThan(2);
     await olcuDenetle(p2);
-    await gorselKaydet(p2, 'bertrix-menu-4kutu.png');
+    await sayfaAc(p2, 'vakif');
+    await expect(p2.locator('.bm-vakif-cami-iban')).toHaveCount(0);
+    await olcuDenetle(p2);
     await p2.close();
+
+    const p3 = await page.context().newPage();
+    await p3.route('**/ekran/bilgi.json', (r) => r.fulfill({
+      json: {
+        ...platformBilgi,
+        bagis: { iban: 'BE68 5390 0754 7034', bic: '', banka: '', hesapAdi: 'Ornek Cami ASBL', qr: gercekBilgi.bagis.qr },
+      },
+    }));
+    await ac(p3);
+    await sayfaAc(p3, 'vakif');
+    await expect(p3.locator('.bm-vakif-cami-iban')).toContainText('BE68 5390 0754 7034');
+    await olcuDenetle(p3);
+    await p3.locator('.bm-vakif-cami-iban').click();
+    await expect(p3.locator('.bilgi-menu')).toHaveAttribute('data-sayfa', 'bagis');
+    await expect(p3.locator('.bm-bilgi dt')).toHaveCount(2);
+    await olcuDenetle(p3);
+    await p3.close();
   });
 });
