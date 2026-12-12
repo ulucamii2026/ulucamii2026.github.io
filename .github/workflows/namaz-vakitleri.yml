@@ -2,13 +2,14 @@ name: Namaz vakitlerini güncelle (Diyanet)
 
 on:
   schedule:
-    # Gunde iki kez. Birincil kaynak Diyanet'in resmi sayfasi (namazvakitleri.diyanet.gov.tr,
-    # Actions'tan erisilebilir); yedek kaynak ayna (ezanvakti.emushaf.net, Actions'tan 403).
+    # Gunde iki kez. Birincil kaynak Diyanet Awqat Salah API (kimlik tanimliysa);
+    # yedekler resmi sayfa (namazvakitleri.diyanet.gov.tr) ve ayna (ezanvakti.emushaf.net).
     - cron: "47 2 * * *"    # 02:47 UTC — veri degistiyse commit (gunluk yayin deploy.yml zamanlayicisinda)
     - cron: "23 11 * * *"   # 11:23 UTC — sabahki cekim basarisizsa ikinci sans
   push:
     paths:
       - scripts/namaz-vakitleri.mjs          # betik degisince hemen bir cekim yap (sinama)
+      - scripts/lib/namaz-awqat.mjs
       - .github/workflows/namaz-vakitleri.yml
   workflow_dispatch:
 
@@ -27,8 +28,15 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
+      - name: Vakit çekim testleri (çevrimdışı)
+        run: node --test tests/namaz-vakitleri.test.mjs
       - name: Diyanet verisini çek
         id: cek
+        env:
+          # Diyanet Awqat Salah API kimliği (birincil kaynak); yoksa resmî sayfa → ayna. Yalnız bu adım görür.
+          AWQAT_KULLANICI: ${{ secrets.AWQAT_KULLANICI }}
+          AWQAT_SIFRE: ${{ secrets.AWQAT_SIFRE }}
+          AWQAT_ARALIK: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
         run: node scripts/namaz-vakitleri.mjs
       # KALICI KURAL: vakitler yalnız Diyanet'ten gelir. Çekim başarısızsa mevcut (doğru) veri korunur
       # ve yerine hesaplama tabanlı bir kaynak KONULMAZ; bunun yerine görevli uyarılır.
@@ -60,8 +68,8 @@ jobs:
             echo "Subject: $KONU"
             echo "Content-Type: text/plain; charset=utf-8"
             echo
-            echo "Diyanet namaz vakitleri cekimi bugun HER IKI kaynaktan da basarisiz oldu (ilce 11890 - M.FAMENNE):"
-            echo "  1) resmi sayfa namazvakitleri.diyanet.gov.tr  2) ayna ezanvakti.emushaf.net"
+            echo "Diyanet namaz vakitleri cekimi bugun TUM kaynaklardan basarisiz oldu (ilce 11890 - M.FAMENNE):"
+            echo "  0) Awqat API awqatsalah.diyanet.gov.tr (kimlik tanimliysa)  1) resmi sayfa namazvakitleri.diyanet.gov.tr  2) ayna ezanvakti.emushaf.net"
             echo "Sitedeki mevcut Diyanet verisi KORUNDU; yanlis/hesaplanmis vakit yayimlanmadi."
             echo "Eldeki kesintisiz veri: ${KALAN:-bilinmiyor} gun."
             echo
