@@ -13,7 +13,10 @@ import { hicriCevir } from '../i18n/hicri.ts';
 import { TZ, type Gun } from '../lib/namaz.ts';
 import { aktifMi, hedefUygunMu } from '../lib/ekran/secim.ts';
 import type { EkranDuyuru, EkranId } from '../lib/ekran/akis.ts';
-import { BOSTA_KAPANMA_MS, bilgiGecerli, haftalikGunler, yaklasanDiniGunler, TABLO_VAKITLERI, type BilgiGovdesi } from '../lib/ekran/bilgi.ts';
+import { BOSTA_KAPANMA_MS, bilgiGecerli, etkinMenuKutulari, haftalikGunler, yaklasanDiniGunler, TABLO_VAKITLERI, type BilgiGovdesi } from '../lib/ekran/bilgi.ts';
+
+/** Menü verisinin yolu sayfaya görelidir (D2): Ulu Camii'nde /ekran/bilgi.json, platform camisinde /c/<kimlik>/bilgi.json. */
+export const BILGI_YOLU = './bilgi.json';
 import { el } from './gorunum.ts';
 import { METIN, VAKIT_ADLARI } from './metinler.ts';
 
@@ -151,7 +154,7 @@ export function bilgiMenuKur(ekran: HTMLElement, b: MenuBaglami): BilgiMenusu {
     const denetim = new AbortController();
     const zamanlayici = setTimeout(() => denetim.abort(), 30_000);
     const derleme = b.akisDerleme();
-    fetch('/ekran/bilgi.json', { cache: 'no-cache', signal: denetim.signal })
+    fetch(BILGI_YOLU, { cache: 'no-cache', signal: denetim.signal })
       .then((y) => (y.ok ? y.json() : null))
       .then((x: unknown) => {
         if (bilgiGecerli(x)) { bilgi = x; bilgiAlinan = derleme; if (acik) goster(sayfa, duyuruNo); } // bozuk yanıt son sağlam veriyi silmez
@@ -170,7 +173,9 @@ export function bilgiMenuKur(ekran: HTMLElement, b: MenuBaglami): BilgiMenusu {
 
   function anaCiz(kok: HTMLElement): void {
     const izgara = el('div', 'bm-izgara');
+    const etkin = etkinMenuKutulari(bilgi);
     for (const k of KUTULAR) {
+      if (etkin.indexOf(k.id) < 0) continue;
       const d = el('button', 'bm-kutu');
       d.setAttribute('type', 'button');
       d.setAttribute('data-git', k.id);
@@ -309,7 +314,7 @@ export function bilgiMenuKur(ekran: HTMLElement, b: MenuBaglami): BilgiMenusu {
   }
 
   function bagisCiz(kok: HTMLElement): void {
-    if (!bilgi) return bos(kok, YOK);
+    if (!bilgi || !bilgi.bagis) return bos(kok, YOK);
     const g = bilgi.bagis;
     kok.appendChild(iki('Bankacılık uygulamanızla tarayın', 'Scannez avec votre application bancaire', 'bm-not ortala'));
     kok.appendChild(karekodKutusu(g.qr, 'bm-qr buyuk'));
@@ -356,7 +361,7 @@ export function bilgiMenuKur(ekran: HTMLElement, b: MenuBaglami): BilgiMenusu {
   }
 
   function iletisimCiz(kok: HTMLElement): void {
-    if (!bilgi) return bos(kok, YOK);
+    if (!bilgi || !bilgi.iletisim) return bos(kok, YOK);
     const i = bilgi.iletisim;
     const liste = el('dl', 'bm-bilgi genis');
     const satir = (tr: string, fr: string, degerler: string[]): void => {

@@ -162,8 +162,10 @@ export const vaazAdresi = (id: string): string => `${SITE_KOKU}/tr/vaaz/${id}/`;
 export interface BilgiVaazi { baslik: { tr: string; fr?: string }; tarih: string; adres: string; qr: string }
 export interface BilgiGovdesi {
   derleme: string;
-  iletisim: Iletisim;
-  bagis: BankaGirdisi & { qr: string };
+  /** Camiye özgü iletişim bilgisi; platform camisi paketinde Ulu Camii verisi taşınmadığı için null olabilir. */
+  iletisim: Iletisim | null;
+  /** Camiye özgü bağış/SEPA bilgisi; platform camisi paketinde null olabilir. */
+  bagis: (BankaGirdisi & { qr: string }) | null;
   karekodlar: Array<{ id: KarekodGirdisi['id']; ad: DilCifti; adres: string; qr: string }>;
   vaaz: BilgiVaazi | null;
   diniGunler: DiniGunGirdisi[];
@@ -251,13 +253,20 @@ const nesne = (x: unknown): x is Record<string, unknown> => typeof x === 'object
 const metin = (x: unknown): x is string => typeof x === 'string';
 const cift = (x: unknown): boolean => nesne(x) && metin(x.tr) && metin(x.fr);
 
-/** İstemcide bilgi.json yanıtı: bozuksa son sağlam veri korunur. */
+/** İstemcide bilgi.json yanıtı: bozuksa son sağlam veri korunur. Platform camilerinde camiye özgü `iletisim` ve `bagis`
+ *  alanları açıkça `null` olabilir (`undefined` ya da bozuk tür yine reddedilir). */
 export function bilgiGecerli(x: unknown): x is BilgiGovdesi {
-  if (!nesne(x) || !nesne(x.iletisim) || !nesne(x.bagis) || !Array.isArray(x.karekodlar) || !Array.isArray(x.diniGunler)) return false;
-  const i = x.iletisim;
-  if (!Array.isArray(i.adres) || !i.adres.every(metin) || !metin(i.eposta) || !metin(i.telefon) || !metin(i.site)) return false;
-  const b = x.bagis;
-  if (!metin(b.iban) || !metin(b.bic) || !metin(b.banka) || !metin(b.hesapAdi) || !svgGuvenliMi(b.qr)) return false;
+  if (!nesne(x) || !Array.isArray(x.karekodlar) || !Array.isArray(x.diniGunler)) return false;
+  if (x.iletisim !== null) {
+    if (!nesne(x.iletisim)) return false;
+    const i = x.iletisim;
+    if (!Array.isArray(i.adres) || !i.adres.every(metin) || !metin(i.eposta) || !metin(i.telefon) || !metin(i.site)) return false;
+  }
+  if (x.bagis !== null) {
+    if (!nesne(x.bagis)) return false;
+    const b = x.bagis;
+    if (!metin(b.iban) || !metin(b.bic) || !metin(b.banka) || !metin(b.hesapAdi) || !svgGuvenliMi(b.qr)) return false;
+  }
   for (const k of x.karekodlar) if (!nesne(k) || !cift(k.ad) || !metin(k.adres) || !svgGuvenliMi(k.qr)) return false;
   for (const d of x.diniGunler) if (!nesne(d) || !metin(d.tarih) || !metin(d.hicri) || !cift(d.ad)) return false;
   if (x.vaaz !== null && x.vaaz !== undefined) {
@@ -265,6 +274,23 @@ export function bilgiGecerli(x: unknown): x is BilgiGovdesi {
     if (!nesne(v) || !nesne(v.baslik) || !metin(v.baslik.tr) || !metin(v.tarih) || !metin(v.adres) || !svgGuvenliMi(v.qr)) return false;
   }
   return true;
+}
+
+export type MenuKutuId = 'vakit' | 'duyuru' | 'din' | 'bagis' | 'kare' | 'vaaz' | 'iletisim';
+
+const TUM_KUTULAR: readonly MenuKutuId[] = ['vakit', 'duyuru', 'din', 'bagis', 'kare', 'vaaz', 'iletisim'];
+
+/** Ana menüde gösterilecek kutular. `bilgi` henüz gelmemişse (ya da ağ hatası varsa) bütün kutular görünür ki Ulu Camii'nde
+ *  geçici hata durumu tutarlı kalsın; `bilgi` yüklendikten sonra camiye özgü boş/null bölümler (platform camilerinde IBAN,
+ *  karekod, vaaz, iletişim yok) gizlenir ve yalnız çalışan kutular gösterilir. */
+export function etkinMenuKutulari(bilgi: BilgiGovdesi | null): MenuKutuId[] {
+  if (!bilgi) return TUM_KUTULAR.slice();
+  const kutular: MenuKutuId[] = ['vakit', 'duyuru', 'din'];
+  if (bilgi.bagis !== null) kutular.push('bagis');
+  if (bilgi.karekodlar.length > 0) kutular.push('kare');
+  if (bilgi.vaaz !== null) kutular.push('vaaz');
+  if (bilgi.iletisim !== null) kutular.push('iletisim');
+  return kutular;
 }
 
 /** Vakit adı sırası (haftalık tablo satırları). */

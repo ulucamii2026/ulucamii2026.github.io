@@ -65,7 +65,7 @@ test.beforeEach(async ({ context }) => {
         }
         return await route.fulfill({ response: yanit, headers: basliklar });
       } catch (hata) {
-        if (!/disposed|has been closed/i.test(String(hata))) throw hata;
+        if (!/disposed|has been closed|Test ended/i.test(String(hata))) throw hata;
         return;
       }
     }
@@ -202,6 +202,32 @@ test('sayfa verisinde vakit adları eksikse geri sayım "undefined" yazmaz, adı
   await expect(page.locator('.geri-sayim b')).toHaveText('Öğle vaktine 30 dk');
   await expect(page.locator('.geri-sayim .fr')).toHaveText('Dhuhr dans 30 min');
   await expect(page.locator('[data-alan="vakitler"]')).not.toContainText('undefined');
+});
+
+// Konumdan bağımsız sayfa (D2): vakit akışı sayfanın kendi ilçesiyle (#ekran-veri.ilce) kabul edilir. Platformdaki cami
+// sayfası kendi ilçesini yazar; başka caminin (ya da Ulu Camii'nin 11890) dosyası orada gösterilmez.
+const sayfaIlcesiYaz = (ilce) => sayfaVerisiDegistir((html) => html.replace(/(<script[^>]*id="ekran-veri"[^>]*>)([\s\S]*?)(<\/script>)/, (_, ac, json, kapa) => ac + JSON.stringify({ ...JSON.parse(json), ilce }) + kapa));
+
+test('11890 dışı ilçeli sayfa kendi ilçesinin akışını gösterir: altı vakit satırı, «güncellenemedi» yok', async ({ page }) => {
+  await page.route('**/ekran/', sayfaIlcesiYaz('12345'));
+  await page.route('**/ekran/vakitler.json', (r) => r.fulfill({ json: { ...vakitAkisi(), ilce: '12345', ilceAdi: 'ORNEK' } }));
+  await page.clock.install({ time: an(ornek, ornek.ogle, -30) });
+  await page.goto('/ekran/');
+  await expect(page.locator('.vakit')).toHaveCount(6);
+  await expect(page.locator('.vakit[data-vakit="ogle"] .deger')).toHaveText(ornek.ogle);
+  await expect(page.locator('.geri-sayim b')).toHaveText('Öğle vaktine 30 dk');
+  await expect(page.locator('.vakit-yok')).toHaveCount(0);
+  await expect(page.locator('[data-alan="vakitler"]')).not.toContainText('güncellenemedi');
+});
+
+test('11890 dışı ilçeli sayfada başka ilçenin (11890) akışı reddedilir: vakit satırı yerine güncellenemedi uyarısı', async ({ page }) => {
+  await page.route('**/ekran/', sayfaIlcesiYaz('12345'));
+  await page.route('**/ekran/vakitler.json', (r) => r.fulfill({ json: vakitAkisi() }));
+  await page.clock.install({ time: an(ornek, ornek.ogle, -30) });
+  await page.goto('/ekran/');
+  await expect(page.locator('.vakit-yok b')).toHaveText('Namaz vakitleri güncellenemedi');
+  await expect(page.locator('.vakit')).toHaveCount(0);
+  await expect(page.locator('.geri-sayim')).toHaveCount(0);
 });
 
 test.describe('yatay sinyalde döndürme', () => {
@@ -2171,6 +2197,7 @@ for (const [boyutAdi, boyut, duzen] of [['yatay-1920x1080', { width: 1920, heigh
 
     test('şerit yokken yer tutmaz: kandilsiz gün', async ({ page }) => {
       await page.clock.install({ time: new Date('2026-12-06T12:00:00+01:00') });
+      await page.route(VAKIT_AKISI, (r) => r.fulfill({ json: vakitAkisi(['2026-12-05', '2026-12-06', '2026-12-07'].map((tarih) => ({ ...kaynak.gunler[0], tarih }))) }));
       await page.route('**/ekran/akis.json', (r) => r.fulfill({ json: KANDIL_AKISI() }));
       await page.goto('/ekran/');
       await expect(page.locator('[data-alan="vakitler"] .vakit').first()).toBeVisible();
@@ -2921,5 +2948,46 @@ test.describe('dokunmatik bilgi menüsü', () => {
     expect(await page.locator('.bilgi-menu').evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe('rgb(255, 255, 255)');
     await olcuDenetle(page);
     await gorselKaydet(page, 'menu-bagis-gece.png');
+  });
+
+  test('platform camisi (dikey giriş kioskü): yalnız çalışan 3 kutu (vakit, duyuru, dinî günler) çıkar ve Ulu Camii verisi sızmaz', async ({ page }) => {
+    const platformBilgi = {
+      derleme: '2026-12-12T00:00:00.000Z',
+      iletisim: null,
+      bagis: null,
+      karekodlar: [],
+      vaaz: null,
+      diniGunler: DINI_GUNLER.map((d) => ({ tarih: d.tarih, ...(d.bitis ? { bitis: d.bitis } : {}), hicri: d.hicri, tur: d.tur, ad: { tr: d.ad.tr, fr: d.ad.fr } })),
+    };
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 2 });
+    });
+    await page.route('**/ekran/?ekran=giris', sayfaVerisiDegistir((html) => html
+      .replace(/<img\b[^>]*class="logo\b[^"]*"[^>]*>/g, '')
+      .replace(/<title>[\s\S]*?<\/title>/, '<title>Örnek Platform Camii · Ekran</title>')
+      .replace(/(<script[^>]*id="ekran-veri"[^>]*>)([\s\S]*?)(<\/script>)/, (_, ac, json, kapa) => ac + JSON.stringify({
+        ...JSON.parse(json),
+        cami: { tr: 'Örnek Platform Camii', fr: 'Mosquée Exemple' },
+        ilce: '11836',
+        cumaSaati: '',
+      }) + kapa)));
+    await page.route('**/ekran/vakitler.json', (r) => r.fulfill({ json: { ...vakitAkisi(), ilce: '11836', ilceAdi: 'BERTRIX' } }));
+    await page.route('**/ekran/bilgi.json', (r) => r.fulfill({ json: platformBilgi }));
+    await ac(page, { adres: '/ekran/?ekran=giris', menu: false });
+    await expect(page.locator('[data-alan="cami-tr"]')).toHaveText('Örnek Platform Camii');
+    await expect(page.locator('.bilgi-dugme')).toBeVisible();
+    await page.locator('.bilgi-dugme').click();
+    await expect(page.locator('.bilgi-menu')).toBeVisible();
+    await expect(page.locator('.bm-kutu')).toHaveCount(3);
+    await expect(page.locator('.bm-kutu .tr')).toHaveText(['Haftalık vakit tablosu', 'Duyurular', 'Dinî günler']);
+    for (const id of ['vakit', 'duyuru', 'din']) {
+      await sayfaAc(page, id);
+      await expect(page.locator('.bm-geri')).toBeVisible();
+      await page.locator('.bm-geri').click();
+    }
+    const tum = await page.evaluate(() => document.documentElement.outerHTML + '\n' + document.body.innerText);
+    for (const sizinti of ['Ulu Camii', 'Marche-en-Famenne', '11890', 'ulucamii.be', '+32 472 98 50 73', SITE.banka.iban]) {
+      expect(tum).not.toContain(sizinti);
+    }
   });
 });

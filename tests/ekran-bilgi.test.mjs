@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { parse } from 'yaml';
 import QRCode from 'qrcode';
 import {
-  BAGIS_METNI, BOSTA_KAPANMA_MS, SITE_KOKU, adresGuvenliMi, bilgiBulgulari, bilgiGecerli, bilgiGovdesiKur, epcYuku, haftalikGunler, iletisimBloku,
+  BAGIS_METNI, BOSTA_KAPANMA_MS, SITE_KOKU, adresGuvenliMi, bilgiBulgulari, bilgiGecerli, bilgiGovdesiKur, epcYuku, etkinMenuKutulari, haftalikGunler, iletisimBloku,
   karekodListesi, menuGorunsunMu, siradakiAnahtari, sonVaaz, svgGuvenliMi, vaazAdresi, vakitGirdiMi, yaklasanDiniGunler,
 } from '../src/lib/ekran/bilgi.ts';
 import { DINI_GUNLER } from '../src/lib/dinigunler.ts';
@@ -218,4 +218,24 @@ test('menü kodu istemci paketine karekod kitaplığı sokmaz; bilgi.json önbel
   for (const d of ['src/ekran/bilgi-menu.ts', 'src/lib/ekran/bilgi.ts', 'src/ekran/main.ts']) assert.doesNotMatch(oku(d), /from\s+['"]qrcode['"]/, d);
   assert.ok(JSON.parse(oku('src/ekran/kabuk.json')).includes('/ekran/bilgi.json'));
   if (existsSync(new URL('../public/ekran/ekran.js', import.meta.url))) assert.doesNotMatch(oku('public/ekran/ekran.js'), /errorCorrectionLevel|QRCode/);
+});
+
+test('platform camisi bilgi.json: iletisim ve bagis null iken geçerli; etkinMenuKutulari yalnız çalışan 3 kutuyu verir', async () => {
+  const platform = {
+    derleme: '2026-12-12T00:00:00.000Z',
+    iletisim: null,
+    bagis: null,
+    karekodlar: [],
+    vaaz: null,
+    diniGunler: DINI_GUNLER.map((d) => ({ tarih: d.tarih, ...(d.bitis ? { bitis: d.bitis } : {}), hicri: d.hicri, tur: d.tur, ad: { tr: d.ad.tr, fr: d.ad.fr } })),
+  };
+  assert.equal(bilgiGecerli(platform), true);
+  assert.equal(bilgiGecerli({ ...platform, iletisim: undefined }), false, 'undefined reddedilir');
+  assert.equal(bilgiGecerli({ ...platform, bagis: undefined }), false, 'undefined reddedilir');
+  assert.equal(bilgiGecerli({ ...platform, iletisim: 'bozuk' }), false);
+  assert.equal(bilgiGecerli({ ...platform, bagis: {} }), false);
+  assert.deepEqual(etkinMenuKutulari(null), ['vakit', 'duyuru', 'din', 'bagis', 'kare', 'vaaz', 'iletisim']);
+  assert.deepEqual(etkinMenuKutulari(platform), ['vakit', 'duyuru', 'din']);
+  const { govde } = await canliGovde();
+  assert.deepEqual(etkinMenuKutulari(govde), ['vakit', 'duyuru', 'din', 'bagis', 'kare', 'vaaz', 'iletisim']);
 });
