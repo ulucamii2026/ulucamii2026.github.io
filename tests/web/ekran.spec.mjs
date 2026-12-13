@@ -3004,12 +3004,15 @@ test.describe('dokunmatik bilgi menüsü', () => {
     }
   });
 
-  test('TDV hayır hizmetleri: 4 illüstrasyonlu TR+FR kart, detay görünümü, cami IBAN şeridi ve platform 2×2 simetrik menü', async ({ page }) => {
+  test('TDV hayır hizmetleri: 4 gerçek görselli TR+FR kart, kurumsal logo şeridi, detay görünümü, cami IBAN şeridi ve platform 2×2 / 5 kutu menü', async ({ page }) => {
     await ac(page);
     await sayfaAc(page, 'vakif');
+    await expect(page.locator('.bm-vakif-logolar img.bm-vakif-logolar-img')).toBeVisible();
+    await expect.poll(() => page.locator('.bm-vakif-logolar img.bm-vakif-logolar-img').evaluate((i) => i.complete && i.naturalWidth >= 800)).toBe(true);
     await expect(page.locator('.bm-vakif')).toHaveCount(4);
     await expect(page.locator('.bm-vakif-sahne img.bm-vakif-img')).toHaveCount(4);
     await expect.poll(() => page.locator('.bm-vakif-sahne img.bm-vakif-img').evaluateAll((imgs) => imgs.every((i) => i.complete && i.naturalWidth >= 400))).toBe(true);
+    expect(await page.locator('.bm-vakif-sahne img[data-simge="bdv"]').evaluate((i) => getComputedStyle(i).objectFit)).toBe('contain');
     await expect(page.locator('.bm-vakif-ozet')).toHaveCount(4);
     await expect(page.locator('.bm-vakif-ozet-fr')).toHaveCount(4);
     await expect(page.locator('[data-vakif="1"] .bm-vakif-ozet')).toContainText('Güneş enerjili kalıcı su kuyusu ve çeşme');
@@ -3021,9 +3024,11 @@ test.describe('dokunmatik bilgi menüsü', () => {
     await olcuDenetle(page);
     await gorselKaydet(page, 'tdv-resimli.png');
 
-    // Karta dokununca büyük yardım görseli ve detay görünümü açılır; Geri 4 karta döner
+    // Karta dokununca kurumsal logo şeridi, büyük yardım görseli ve detay görünümü açılır; Geri 4 karta döner
     await page.locator('[data-vakif="1"]').click();
     await expect(page.locator('.bilgi-menu')).toHaveAttribute('data-sayfa', 'vakif-detay');
+    await expect(page.locator('.bm-vakif-logolar img.bm-vakif-logolar-img')).toBeVisible();
+    await expect.poll(() => page.locator('.bm-vakif-logolar img.bm-vakif-logolar-img').evaluate((i) => i.complete && i.naturalWidth >= 800)).toBe(true);
     await expect(page.locator('.bm-vakif-buyuk-sahne img.bm-vakif-img')).toHaveCount(1);
     await expect.poll(() => page.locator('.bm-vakif-buyuk-sahne img.bm-vakif-img').evaluate((i) => i.complete && i.naturalWidth >= 400)).toBe(true);
     await expect(page.locator('.bm-vakif-detay-qr svg')).toHaveCount(1);
@@ -3042,7 +3047,7 @@ test.describe('dokunmatik bilgi menüsü', () => {
     await olcuDenetle(page);
     await gorselKaydet(page, 'tdv-resimli-gece.png');
 
-    // Platform camisi (bagis null): 4 kutu 2×2 simetrik, IBAN şeridi yok; bagis doluysa (BIC/banka boş olabilir) şerit çıkar ve Bağış sayfası temiz çizilir
+    // Platform camisi (bagis null): 4 kutu 2×2 simetrik, IBAN şeridi yok; bagis doluysa 5 kutu + şerit çıkar ve Bağış sayfası temiz çizilir
     const gercekBilgi = await page.evaluate(() => fetch('/ekran/bilgi.json').then((y) => y.json()));
     const platformBilgi = {
       derleme: '2026-12-12T00:00:00.000Z',
@@ -3077,6 +3082,9 @@ test.describe('dokunmatik bilgi menüsü', () => {
       },
     }));
     await ac(p3);
+    await expect(p3.locator('.bm-kutu')).toHaveCount(5);
+    await expect(p3.locator('.bm-kutu .tr')).toHaveText(['Haftalık vakit tablosu', 'Duyurular', 'Dinî günler', 'TDV · Hayır Hizmetleri', 'Bağış']);
+    await olcuDenetle(p3);
     await sayfaAc(p3, 'vakif');
     await expect(p3.locator('.bm-vakif-cami-iban')).toContainText('BE68 5390 0754 7034');
     await olcuDenetle(p3);

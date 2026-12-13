@@ -74,18 +74,28 @@ const SIMGE: Record<string, string> = {
   bilgi: S('<circle cx="24" cy="24" r="18"/><path d="M24 22v12M24 14.5v.5"/>'),
 };
 
-/** TDV · Hayır Hizmetleri kartları için paylaşılan illüstrasyon görselleri (SW kabuğunda çevrimdışı önbellekli). */
+/** TDV · Hayır Hizmetleri kartları için gerçek yardım fotoğrafları, BDV logosu ve kurumsal logo şeridi (SW önbellekli). */
 const VAKIF_GORSEL: Record<string, string> = {
   yurtdisi: ortakEkranYolu('gorsel/vakif-yurtdisi.webp'),
   kuyu: ortakEkranYolu('gorsel/vakif-kuyu.webp'),
   kurban: ortakEkranYolu('gorsel/vakif-kurban.webp'),
   bdv: ortakEkranYolu('gorsel/vakif-bdv.webp'),
 };
+const VAKIF_LOGOLAR_YOLU = ortakEkranYolu('gorsel/vakif-logolar.webp');
 function vakifResmi(simge: string): HTMLImageElement {
   const img = el('img', 'bm-vakif-img') as HTMLImageElement;
   img.alt = '';
+  img.setAttribute('data-simge', simge);
   img.src = VAKIF_GORSEL[simge] || VAKIF_GORSEL.yurtdisi;
   return img;
+}
+function vakifLogoSeridi(): HTMLElement {
+  const kutu = el('div', 'bm-vakif-logolar');
+  const img = el('img', 'bm-vakif-logolar-img') as HTMLImageElement;
+  img.alt = '';
+  img.src = VAKIF_LOGOLAR_YOLU;
+  kutu.appendChild(img);
+  return kutu;
 }
 
 const VAKIF_DETAY_METIN: Record<string, { tr: string; fr: string }> = {
@@ -360,6 +370,7 @@ export function bilgiMenuKur(ekran: HTMLElement, b: MenuBaglami): BilgiMenusu {
     if (duyuruNo >= 0 && duyuruNo < liste.length) {
       const v = liste[duyuruNo];
       const detay = el('article', 'bm-vakif-detay');
+      detay.appendChild(vakifLogoSeridi());
       const sahne = el('div', 'bm-vakif-buyuk-sahne');
       sahne.appendChild(vakifResmi(v.simge));
       detay.appendChild(sahne);
@@ -376,6 +387,7 @@ export function bilgiMenuKur(ekran: HTMLElement, b: MenuBaglami): BilgiMenusu {
       kok.appendChild(detay);
       return;
     }
+    kok.appendChild(vakifLogoSeridi());
     if (bilgi.bagis !== null) {
       const serit = el('button', 'bm-vakif-cami-iban');
       serit.setAttribute('type', 'button');
