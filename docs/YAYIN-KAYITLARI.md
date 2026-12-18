@@ -4,6 +4,45 @@ Kalıcı kural: [AGENTS.md](../AGENTS.md). Tarihler Europe/Brussels saat dilimin
 Kayıtlar içerik yayınının kanıtıdır; sırf kayıt güncelleyen belge commit'i yeni içerik yayını değildir.
 Kaynak proje: `D:/ulu-camii-kuran-kursu`; kurs indeksi `belgeler/YAYIN-KAYITLARI.md`.
 
+## 18 Aralık 2026 — Cuma vaazı «Tüketim Ahlâkı: Bir Ekmeğin Hakkı»
+
+18 Aralık Cuma, Europe/Brussels. Haftalık paylaşım talebiyle Türkçe metin ve dört çeviri, iki duyuru, 61 WebP ve 10 kürsü dosyası yayımlandı. İlk commit 78 dosya ekledi. İkinci commit beş PDF'yi görsel fark olmadan küçülttü.
+
+- 12.01 · `20527136615d8de88af3ba41d8ff0888b406bf25` · [Pages 50281514643](https://github.com/ulucamii2026/ulucamii2026.github.io/actions/runs/50281514643) başarılı. İlk canlı denetim 12.06.
+- 12.09 · `ac8d91ceae937dd280d07aa3ac285e0be3909ed0` · [Pages 50282792312](https://github.com/ulucamii2026/ulucamii2026.github.io/actions/runs/50282792312) başarılı. Son canlı denetim 12.14.
+- Yollar `src/content/vaazlar/tuketim-ahlaki-bir-ekmegin-hakki.md`, `src/content/vaaz-cevirileri/{fr,en,nl,de}/tuketim-ahlaki-bir-ekmegin-hakki.md`, `src/content/duyurular/{tr,fr}/cuma-vaazi-tuketim-ahlaki-bir-ekmegin-hakki.md`, `public/media/vaazlar/tuketim-ahlaki-bir-ekmegin-hakki/`, `public/vaazlar/` ve dil alt dizinleri.
+- Vaaz [TR](https://ulucamii.be/tr/vaaz/tuketim-ahlaki-bir-ekmegin-hakki/) · [FR](https://ulucamii.be/fr/vaaz/tuketim-ahlaki-bir-ekmegin-hakki/) · [EN](https://ulucamii.be/en/vaaz/tuketim-ahlaki-bir-ekmegin-hakki/) · [NL](https://ulucamii.be/nl/vaaz/tuketim-ahlaki-bir-ekmegin-hakki/) · [DE](https://ulucamii.be/de/vaaz/tuketim-ahlaki-bir-ekmegin-hakki/). Duyurular [TR](https://ulucamii.be/tr/duyurular/cuma-vaazi-tuketim-ahlaki-bir-ekmegin-hakki/) · [FR](https://ulucamii.be/fr/annonces/cuma-vaazi-tuketim-ahlaki-bir-ekmegin-hakki/). İki duyuru da HTTP 200 ve doğru dilde vaaz bağlantısı.
+- [GitHub Release](https://github.com/ulucamii2026/ulucamii2026.github.io/releases/tag/vaaz-tuketim-ahlaki-bir-ekmegin-hakki) içinde beş PPTX, beş sunum PDF'si. Her dilde 15 sayfa, 15 yer imi ve 104 slayt. Kullanılmayan emoji glifleri çıkarıldı, 75 sayfanın metni, yer imleri ve piksel karşılaştırması geçti. Beş PDF toplam 20,1 MB küçüldü.
+- Yerel ve canlı ayrı ayrı 22 görünüm, otomatik axe denetiminde 0 ihlal, betiksiz bölüm geçişi, 10 ek sayfa. Canlı 71 statik dosya ile 10 sunumun SHA-256 değerleri yerelle eşleşti. Otomatik denetim elle erişilebilirlik incelemesinin tümünü kapsamaz.
+- İkinci `npm run dogrula:codex` çalışmasında ana derleme ve PDF boyut testi geçti. 874 web testinden 688 geçti, 184 atlandı, ikisi aynı eski afişte başarısız oldu. `tests/web/vitrin.spec.mjs:565` masaüstü ve mobilde `/media/arsiv/kurs-kayit-2026-tr.webp` için küçük görselin büyük afişle aynı olmasını bildiriyor. Bu afiş değiştirilmedi. Yeni vaazın ana sayfa kapağı canlıda TR ve FR için 390 ve 1440 pikselde ayrıca sınandı. Dört durumda da 480 piksellik küçük resim ayrı, 1600 piksellik afiş seçimden sonra yüklendi ve arka plana uygulandı. Eğitim testlerinde 1532 geçti ve 34 atlandı. Genel komut bu iki vitrin testi yüzünden 1 ile bitti. Geri kalan 11 kontrol grubu geçti.
+
+<details><summary>İndirilebilir dosyalar ve son SHA-256 değerleri</summary>
+
+| Dil | Dosya | SHA-256 |
+|---|---|---|
+| TR | `/vaazlar/tuketim-ahlaki-bir-ekmegin-hakki.pdf` | `3388f06ed1a26a14acbcc7fae01ab89c0f508d3546ddc43f7f773840e51b2957` |
+| TR | `/vaazlar/tuketim-ahlaki-bir-ekmegin-hakki.docx` | `19cab62321315012dc8882ece6947ae914fedbdc7f7d16fd5db2120f4366adb6` |
+| TR | `tuketim-ahlaki-bir-ekmegin-hakki-sunum.pdf` | `7e4575da7742c1c18dd4ac26e7da4470cbe853db15f6cc54bfcefc6ecab1f90f` |
+| TR | `tuketim-ahlaki-bir-ekmegin-hakki-sunum.pptx` | `a978512ff6c79d727e9edc838917b9a0509c1c6f888008e346b75d8f21b110cf` |
+| FR | `/vaazlar/fr/consommer-avec-ethique.pdf` | `b38087e2182bfa2f336cba0384bba040cd60d2d6bc4050b37a4089e4e25dc548` |
+| FR | `/vaazlar/fr/consommer-avec-ethique.docx` | `801d2c9e5b62e18f6eed8a546c436e2257ed96a00acb1db8247fcfa302ad5f60` |
+| FR | `consommer-avec-ethique-diaporama.pdf` | `0826fdb992532f32323b47c964fe9b3aeccd5928b3bc5f2ff09df50254a12cb0` |
+| FR | `consommer-avec-ethique-diaporama.pptx` | `4f25fc069532c8f1713d50590719f04631da934c70953bd3d595de4f5ed90a97` |
+| EN | `/vaazlar/en/the-ethics-of-consumption.pdf` | `60c4da6aac4b8903489084c8786e75873a59dca181cf54e17a6b7baab6519883` |
+| EN | `/vaazlar/en/the-ethics-of-consumption.docx` | `169218295da7d15788e464da524695f42cdafcc5c2a7087e9a6b578e3b9a5196` |
+| EN | `the-ethics-of-consumption-slides.pdf` | `69e291759f16a1f2328a641f3aceb372c7924a146508b6cefed4a24e89c9dc31` |
+| EN | `the-ethics-of-consumption-slides.pptx` | `6a80d316a189934b4eb73f6b70d6404b8cb54041cd713a84b71ab1b8270fc43a` |
+| NL | `/vaazlar/nl/bewust-consumeren.pdf` | `e81166572e425d0ce495eb96c33071d4833d1529a07708e6c1573a9dd18d0432` |
+| NL | `/vaazlar/nl/bewust-consumeren.docx` | `5ffa65a7d63b8b9436ed03f15f269a24011faaf19c286d1ddfd9acf25f4b0885` |
+| NL | `bewust-consumeren-presentatie.pdf` | `a89ac25b470d895e7dbc135cbdda36fc93539a1e48a342100567073764917db0` |
+| NL | `bewust-consumeren-presentatie.pptx` | `681c1e41e6dc6b852cb66cad6d2b26fcd9b4b362457db0d3f25f6652da027103` |
+| DE | `/vaazlar/de/verantwortungsvoll-konsumieren.pdf` | `15f3b9da6ac80e7dafd4400b8a308a0f1bf50e09d6a7b72f08339eb4ca05dc34` |
+| DE | `/vaazlar/de/verantwortungsvoll-konsumieren.docx` | `5527ca369eab6dae16cd94381c9a8ef950d49b144327ff3945828e93afc81729` |
+| DE | `verantwortungsvoll-konsumieren-folien.pdf` | `d4b7c2fa3ff3d5bce2956be19ce3bbeff6f3c6700f9c5fa46032bdca9449175e` |
+| DE | `verantwortungsvoll-konsumieren-folien.pptx` | `316f4ac819b57f9bd234f19f8ba650cd7623e164ffccdac87aeebc0b21694da7` |
+
+</details>
+
 ## 9 Aralık 2026 (akşam) — Cuma vaazı «Toplumsal Sorumluluklarımız»: FR/EN/NL/DE çevirileri
 
 - Zaman: 9 Aralık 2026, Europe/Brussels (CET). Release'e sunum yüklemesi 17.40; commit `599119fb` (`2ab11ae1..599119fb`, push 17.44); Pages [run 48352804481](https://github.com/ulucamii2026/ulucamii2026.github.io/actions/runs/48352804481) **success** (17.47); `egitim yayını` koşusu 48352804647 de **success** (17.50; zararsız yeniden yayın). **Yayımlandı ve canlıda doğrulandı** (17.49).
