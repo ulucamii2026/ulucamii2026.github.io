@@ -4,6 +4,26 @@ Kalıcı kural: [AGENTS.md](../AGENTS.md). Tarihler Europe/Brussels saat dilimin
 Kayıtlar içerik yayınının kanıtıdır; sırf kayıt güncelleyen belge commit'i yeni içerik yayını değildir.
 Kaynak proje: `D:/ulu-camii-kuran-kursu`; kurs indeksi `belgeler/YAYIN-KAYITLARI.md`.
 
+## 2 Ocak 2027 · İletişim uyarısı ve kurs afişleri
+
+Europe/Brussels (CET). 01.31’de `c09778384ca778dc1f0be519dc3713307771306e` ana dala gönderildi.
+[Pages yayını](https://github.com/ulucamii2026/ulucamii2026.github.io/actions/runs/53223412137) 01.35’te başarıyla tamamlandı. 01.35.51’de doğrudan canlı adresler doğrulandı.
+GitHub Release oluşturulmadı. 7 dosya değişti. Dört WebP dosyası depodan sunuluyor.
+
+- `src/components/IsBasvurusuNotu.astro`, `src/components/Footer.astro` ve `src/sayfalar/Iletisim.astro` iş başvurusu kabul edilmediğini beş dilde belirtir. İletişim sayfası e-posta ve WhatsApp üzerinden başvuru belgesi gönderilmemesini ister. İletişim yolları açık kalır.
+- `public/media/arsiv/` altındaki iki kayıt afişi ve iki küçük sürümü yalnız dernek hattını gösterir. İki büyük WebP dosyasındaki karekod https://www.ulucamii.be/kayit/ adresine çözüldü ve kayıt sayfası HTTP 200 döndürdü. Git geçmişi ile üçüncü tarafların önbellekleri bu yayının kapsamı dışındadır.
+- Yerel derleme 2.055 sayfa üretti. Site denetimi kritik hata bulmadı. 3 orta ve 44 düşük öncelikli bulgu var. Güncel sürümde 18 alt bilgi ve vitrin testi geçti. Chrome ile beş dilde 390 px ve 1.360 px genişliklerde klavye, taşma ve iki tema kontrol edildi. Yayın form gönderimi veya e-posta filtresi değişikliği içermez.
+- Canlı ana sayfa ve iletişim kontrolü, her adreste HTTP 200 ve dile uygun metin. https://ulucamii.be/tr/iletisim/ · https://ulucamii.be/fr/contact/ · https://ulucamii.be/en/contact/ · https://ulucamii.be/nl/contact/ · https://ulucamii.be/de/kontakt/ · https://ulucamii.be/tr/ · https://ulucamii.be/fr/ · https://ulucamii.be/en/ · https://ulucamii.be/nl/ · https://ulucamii.be/de/
+
+Canlı WebP dosyaları yerel kopyalarıyla bayt düzeyinde eşleşti.
+
+| Adres | Bayt | SHA-256 |
+|---|---:|---|
+| https://ulucamii.be/media/arsiv/kurs-kayit-2026-tr.webp | 69646 | `87a91f927f2a9c5fb1369ad7496d3c5ef4ef55520b60a37290eeab7da4a9f9ab` |
+| https://ulucamii.be/media/arsiv/kurs-kayit-2026-tr-thumb.webp | 15362 | `494fbac1021ce9bffdb2cc8c7210e93418cee08fa8a9e23c8234963e821bcb49` |
+| https://ulucamii.be/media/arsiv/kurs-kayit-2026-fr.webp | 77542 | `f8c8e54bf0fc713ca04ec2cf89de88af7024cade88a9a4c1d33aef5d471f0630` |
+| https://ulucamii.be/media/arsiv/kurs-kayit-2026-fr-thumb.webp | 16882 | `98fb47cc73cae3832c11a5cfa4e20f93ff033f63e5bacb6c1909d8bcc021cb5f` |
+
 ## 18 Aralık 2026 — Cuma vaazı «Tüketim Ahlâkı: Bir Ekmeğin Hakkı»
 
 18 Aralık Cuma, Europe/Brussels. Haftalık paylaşım talebiyle Türkçe metin ve dört çeviri, iki duyuru, 61 WebP ve 10 kürsü dosyası yayımlandı. İlk commit 78 dosya ekledi. İkinci commit beş PDF'yi görsel fark olmadan küçülttü.
