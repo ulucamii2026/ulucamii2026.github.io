@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import SayfaBasligi from '../components/SayfaBasligi.astro';
 import Harita from '../components/Harita.astro';
 import WhatsappBaglanti from '../components/WhatsappBaglanti.astro';
+import IsBasvurusuNotu from '../components/IsBasvurusuNotu.astro';
 import WhatsappTopluluk from '../components/WhatsappTopluluk.astro';
 import { ceviri } from '../i18n/utils';
 import type { Dil } from '../i18n/ui';
@@ -49,6 +50,7 @@ const m = M[dil];
   <SayfaBasligi etiket={t('site.kisa')} baslik={t('nav.iletisim')} altBaslik={m.alt} />
   <div class="kapsayici py-10 grid gap-10 lg:grid-cols-2">
     <div>
+      <IsBasvurusuNotu dil={dil} ayrintili />
       <dl class="grid gap-5">
         <div><dt class="etiket">{t('footer.adres')}</dt><dd class="mt-1 text-lg">{site.adres.sokak}<br />{site.adres.posta} {site.adres.sehir}, {site.adres.ulke}</dd></div>
         <div><dt class="etiket">{t('footer.dingorevlisi')}</dt><dd class="mt-1 text-lg">{site.whatsapp && <WhatsappBaglanti site={site} buyuk />}{site.epostaDinGorevlisi && <><br /><a href={`mailto:${site.epostaDinGorevlisi}`} class="inline-flex items-center min-h-11 -my-2 py-2">{site.epostaDinGorevlisi}</a></>}</dd></div>

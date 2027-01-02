@@ -1,0 +1,32 @@
+---
+import type { Dil } from '../i18n/ui';
+
+interface Props { dil: Dil; ayrintili?: boolean }
+const { dil, ayrintili = false } = Astro.props;
+const metinler = {
+  tr: [
+    'Camimiz iş başvurusu kabul etmiyor.',
+    'Bu, Ramazan ayındaki imamlık ve teravih görevleri için de geçerlidir. Lütfen e-posta veya WhatsApp üzerinden iş başvurusu, özgeçmiş, belge ya da ses kaydı göndermeyin.',
+  ],
+  fr: [
+    'Notre mosquée n’accepte pas de candidatures à un emploi.',
+    'Cela vaut aussi pour les fonctions d’imam pendant le ramadan, notamment pour les prières de tarawih. Merci de ne pas envoyer de candidature, de CV, de justificatifs ni d’enregistrement audio par e-mail ou WhatsApp.',
+  ],
+  en: [
+    'Our mosque does not accept job applications.',
+    'This includes requests to serve as an imam during Ramadan or lead Taraweeh prayers. Please do not send applications, CVs, supporting documents or audio recordings by email or WhatsApp.',
+  ],
+  nl: [
+    'Onze moskee aanvaardt geen sollicitaties.',
+    'Dat geldt ook voor wie tijdens de ramadan als imam wil dienen of de tarawihgebeden wil leiden. Stuur voor een sollicitatie geen cv, documenten of geluidsopnamen via e-mail of WhatsApp.',
+  ],
+  de: [
+    'Unsere Moschee nimmt keine Bewerbungen an.',
+    'Das gilt auch für Tätigkeiten als Imam im Ramadan und für die Leitung der Tarawih-Gebete. Bitte senden Sie keine Bewerbungen, Lebensläufe, Nachweise oder Tonaufnahmen per E-Mail oder WhatsApp.',
+  ],
+} satisfies Record<Dil, [string, string]>;
+const [kisa, ayrinti] = metinler[dil];
+---
+{ayrintili
+  ? <p class="bilgi mb-6 leading-relaxed"><strong>{kisa}</strong> {ayrinti}</p>
+  : <p class="mt-3 text-sm leading-6">{kisa}</p>}

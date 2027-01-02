@@ -2,6 +2,7 @@
 import { getEntry } from 'astro:content';
 import { ceviri, yol, egitimBaglantisi, EGITIM_SITESI } from '../i18n/utils';
 import WhatsappBaglanti from './WhatsappBaglanti.astro';
+import IsBasvurusuNotu from './IsBasvurusuNotu.astro';
 import Goruntulenme from './Goruntulenme.astro';
 import type { Dil } from '../i18n/ui';
 import istatistik from '../data/istatistik.json';
@@ -69,6 +70,7 @@ const siteLinkleri: { h: string; ad: string; dis?: boolean }[] = [
       <p>{adresSatir} · <a href={haritaUrl} rel="noopener" target="_blank">{t('genel.harita')}</a></p>
       <p class="mt-1.5"><span class="etiket">{t('footer.dingorevlisi')}</span> {site.whatsapp && <WhatsappBaglanti site={site} />}{site.epostaDinGorevlisi && <><br /><a href={`mailto:${site.epostaDinGorevlisi}`}>{site.epostaDinGorevlisi}</a></>}</p>
       <p class="mt-1.5"><span class="etiket">{t('footer.cami')}</span> <a href={tel(site.telefon.cami)} class="mono">{site.telefon.cami}</a>{site.eposta && <><br /><a href={`mailto:${site.eposta}`}>{site.eposta}</a></>}</p>
+      <IsBasvurusuNotu dil={dil} />
     </address>
     <nav class="text-sm leading-6" aria-label={t('footer.yasal')}>
       <p class="etiket etiket-vurgu mb-2">{t('footer.baglantilar')}</p>
